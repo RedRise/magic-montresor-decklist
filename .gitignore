@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/oracle-cards.json
+.sisyphus/evidence/
+decks/
+data/card-lookup.json
+*.log
+.DS_Store
+.env
+.env.local

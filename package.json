@@ -1,0 +1,29 @@
+{
+  "name": "magic-montresor-decklist",
+  "version": "0.1.0",
+  "description": "TypeScript CLI tool for MTG deck management",
+  "type": "module",
+  "bin": {
+    "mtg": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest",
+    "dev": "bun run src/index.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "citty": "^0.1.6",
+    "consola": "^3.2.3",
+    "cheerio": "^1.0.0-rc.12",
+    "axios": "^1.6.5",
+    "zod": "^3.22.4",
+    "stream-json": "^1.8.0",
+    "iconv-lite": "^0.6.3"
+  },
+  "devDependencies": {
+    "vitest": "^1.0.4",
+    "typescript": "^5.3.3",
+    "@types/node": "^20.10.6"
+  }
+}
