@@ -1,0 +1,25 @@
+{
+  "id": "modern-mono-red-burn-2026-03",
+  "name": "Mono-Red Burn",
+  "format": "modern",
+  "source": "mtggoldfish",
+  "scrapedAt": "2026-03-09T00:00:00.000Z",
+  "cardCount": 60,
+  "metaShare": 0.085,
+  "tier": 1,
+  "category": "aggro",
+  "cards": [
+    { "name": "Lightning Bolt", "quantity": 4 },
+    { "name": "Goblin Guide", "quantity": 4 },
+    { "name": "Monastery Swiftspear", "quantity": 4 },
+    { "name": "Eidolon of the Great Revel", "quantity": 4 },
+    { "name": "Lava Spike", "quantity": 4 },
+    { "name": "Rift Bolt", "quantity": 4 },
+    { "name": "Searing Blaze", "quantity": 4 },
+    { "name": "Skullcrack", "quantity": 4 },
+    { "name": "Light Up the Stage", "quantity": 4 },
+    { "name": "Grim Lavamancer", "quantity": 2 },
+    { "name": "Mountain", "quantity": 20 },
+    { "name": "Sacred Foundry", "quantity": 2 }
+  ]
+}
