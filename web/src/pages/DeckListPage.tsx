@@ -335,7 +335,7 @@ export function DeckListPage() {
 
       <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
         <table className="w-full text-left text-sm">
-          <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+          <thead className="sticky top-0 z-10 bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800 dark:text-gray-400">
             <tr>
               {pdfMode && <th className="w-8 px-2 py-2" />}
               <Th onClick={() => toggleSort('name')}>Name{sortArrow('name')}</Th>
@@ -343,8 +343,8 @@ export function DeckListPage() {
               <Th onClick={() => toggleSort('metaShare')}>Meta Share{sortArrow('metaShare')}</Th>
               <th className="px-4 py-2">Category</th>
               <th className="px-4 py-2">Colors</th>
-              <th className="px-4 py-2 text-center">40</th>
-              <th className="px-4 py-2 text-center">Ped.</th>
+              <th className="px-4 py-2 text-center" title="Has 40-card reduced version">40</th>
+              <th className="px-4 py-2 text-center" title="Pedagogical/teaching deck">Ped.</th>
               <th className="px-4 py-2">Actions</th>
             </tr>
           </thead>
