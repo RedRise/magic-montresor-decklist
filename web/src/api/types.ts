@@ -1,6 +1,12 @@
+export type CardCategory = 'land' | 'creature-planeswalker' | 'other-permanent' | 'instant-sorcery';
+
 export interface CardEntry {
   name: string;
   quantity: number;
+  typeLine?: string;
+  manaCost?: string;
+  colorIdentity?: string[];
+  category?: CardCategory;
 }
 
 export interface DeckSummary {
@@ -40,6 +46,7 @@ export interface DeckDetail {
   avgCmc: number;
   reducedManaCurve?: ManaCurve;
   reducedAvgCmc?: number;
+  colors?: string[];
 }
 
 export interface FormatStatus {

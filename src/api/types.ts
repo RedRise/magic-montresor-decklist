@@ -1,4 +1,12 @@
 import type { CardEntry } from '../types/deck.js';
+import type { CardCategory } from '../utils/card-categories.js';
+
+export interface EnrichedCardEntry extends CardEntry {
+  typeLine: string;
+  manaCost: string;
+  colorIdentity: string[];
+  category: CardCategory;
+}
 
 export interface ApiDeckSummary {
   id: string;
@@ -29,7 +37,7 @@ export interface ApiDeckDetail {
   category?: string;
   scrapedAt: string;
   cardCount: number;
-  cards: CardEntry[];
+  cards: EnrichedCardEntry[];
   reducedCards?: CardEntry[];
   pedagogical?: boolean;
   teaches?: string[];
@@ -37,6 +45,7 @@ export interface ApiDeckDetail {
   avgCmc: number;
   reducedManaCurve?: ManaCurve;
   reducedAvgCmc?: number;
+  colors: string[];
 }
 
 export interface ApiFormatStatus {

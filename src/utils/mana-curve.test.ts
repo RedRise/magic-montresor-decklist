@@ -4,12 +4,12 @@ import { computeManaCurve } from './mana-curve.js';
 
 function createLookup(): CardLookup {
   return new Map([
-    ['Ornithopter', { name: 'Ornithopter', manaValue: 0, typeLine: 'Artifact Creature', colorIdentity: [], oracleText: '' }],
-    ['Lightning Bolt', { name: 'Lightning Bolt', manaValue: 1, typeLine: 'Instant', colorIdentity: ['R'], oracleText: '' }],
-    ['Counterspell', { name: 'Counterspell', manaValue: 2, typeLine: 'Instant', colorIdentity: ['U'], oracleText: '' }],
-    ['Serra Angel', { name: 'Serra Angel', manaValue: 5, typeLine: 'Creature', colorIdentity: ['W'], oracleText: '' }],
-    ['Shivan Dragon', { name: 'Shivan Dragon', manaValue: 6, typeLine: 'Creature', colorIdentity: ['R'], oracleText: '' }],
-    ['Mountain', { name: 'Mountain', manaValue: 0, typeLine: 'Basic Land - Mountain', colorIdentity: ['R'], oracleText: '' }]
+    ['Ornithopter', { name: 'Ornithopter', manaValue: 0, manaCost: '{0}', typeLine: 'Artifact Creature', colorIdentity: [], oracleText: '' }],
+    ['Lightning Bolt', { name: 'Lightning Bolt', manaValue: 1, manaCost: '{R}', typeLine: 'Instant', colorIdentity: ['R'], oracleText: '' }],
+    ['Counterspell', { name: 'Counterspell', manaValue: 2, manaCost: '{U}{U}', typeLine: 'Instant', colorIdentity: ['U'], oracleText: '' }],
+    ['Serra Angel', { name: 'Serra Angel', manaValue: 5, manaCost: '{3}{W}{W}', typeLine: 'Creature', colorIdentity: ['W'], oracleText: '' }],
+    ['Shivan Dragon', { name: 'Shivan Dragon', manaValue: 6, manaCost: '{4}{R}{R}', typeLine: 'Creature', colorIdentity: ['R'], oracleText: '' }],
+    ['Mountain', { name: 'Mountain', manaValue: 0, manaCost: '', typeLine: 'Basic Land - Mountain', colorIdentity: ['R'], oracleText: '' }]
   ]);
 }
 

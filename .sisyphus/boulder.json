@@ -1,9 +1,7 @@
 {
-  "active_plan": "/home/redrise/repos/magic-montresor-decklist/.sisyphus/plans/mtg-deck-generator.md",
-  "started_at": "2026-03-09T21:17:31.780Z",
-  "session_ids": [
-    "ses_32ba7a68effeyboRnC6wHwNQ6F"
-  ],
-  "plan_name": "mtg-deck-generator",
-  "agent": "atlas"
+  "active_plan": "/home/guillaume/repos/magic-montresor-decklist/.sisyphus/plans/deck-ui-updates.md",
+  "started_at": "2026-03-10T11:15:05.592Z",
+  "session_ids": ["ses_3290ac4f5ffexBmQ2ijjb4yUnd"],
+  "plan_name": "deck-ui-updates",
+  "worktree_path": "/home/guillaume/repos/magic-montresor-decklist-deck-ui-updates"
 }

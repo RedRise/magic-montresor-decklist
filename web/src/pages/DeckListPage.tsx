@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { fetchDecks, deleteDeck, reduceDeck, generateDecks, downloadPdf } from '../api/client';
 import type { DeckSummary } from '../api/types';
 import { CategoryBadge } from '../components/CategoryBadge';
-import { ColorPips } from '../components/ColorPips';
+import { ManaColorPips } from '../components/ManaSymbols';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 
 type SortKey = 'name' | 'format' | 'metaShare';
@@ -40,10 +40,17 @@ export function DeckListPage() {
   const [highlightedIds, setHighlightedIds] = useState<Set<string>>(new Set());
   const [generating, setGenerating] = useState(false);
 
+  const [formatFilter, setFormatFilter] = useState('');
+  const [colorFilter, setColorFilter] = useState<Set<string>>(new Set());
+
   const [pdfMode, setPdfMode] = useState(false);
   const [pdfSelected, setPdfSelected] = useState<Set<string>>(new Set());
   const [pdfVersion, setPdfVersion] = useState<'40' | '60'>('60');
   const [exporting, setExporting] = useState(false);
+  const [reducingAll, setReducingAll] = useState(false);
+  const [reduceProgress, setReduceProgress] = useState<{ current: number; total: number } | null>(null);
+  const reduceAllCancelled: React.MutableRefObject<boolean> = useRef(false);
+  const [reduceAllError, setReduceAllError] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -51,22 +58,42 @@ export function DeckListPage() {
     try {
       setLoading(true);
       setError(null);
-      const data = await fetchDecks();
+      const filters = formatFilter ? { format: formatFilter } : undefined;
+      const data = await fetchDecks(filters);
       setDecks(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load decks');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [formatFilter]);
 
   useEffect(() => { load(); }, [load]);
+
+  const availableFormats = useMemo(() => {
+    const formats = new Set(decks.map((d) => d.format));
+    return [...formats].sort();
+  }, [decks]);
+
+  function toggleColor(color: string) {
+    setColorFilter((prev) => {
+      const next = new Set(prev);
+      if (next.has(color)) next.delete(color);
+      else next.add(color);
+      return next;
+    });
+  }
 
   const filtered = useMemo(() => {
     let list = decks;
     if (debouncedSearch) {
       const q = debouncedSearch.toLowerCase();
       list = list.filter((d) => d.name.toLowerCase().includes(q));
+    }
+    if (colorFilter.size > 0) {
+      list = list.filter((d) =>
+        d.colors.some((c) => colorFilter.has(c))
+      );
     }
     list = [...list].sort((a, b) => {
       let cmp = 0;
@@ -76,7 +103,7 @@ export function DeckListPage() {
       return sortDir === 'asc' ? cmp : -cmp;
     });
     return list;
-  }, [decks, debouncedSearch, sortKey, sortDir]);
+  }, [decks, debouncedSearch, colorFilter, sortKey, sortDir]);
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -131,6 +158,59 @@ export function DeckListPage() {
       });
     } else {
       await doReduce();
+    }
+  }
+
+  async function handleReduceAll() {
+    setReduceAllError(null);
+
+    try {
+      const allDecks = await fetchDecks();
+      const unreducedDecks = allDecks.filter((deck) => !deck.hasReduced);
+
+      setDialog({
+        title: `Reduce ${unreducedDecks.length} unreduced deck${unreducedDecks.length !== 1 ? 's' : ''}?`,
+        message: `Reduce ${unreducedDecks.length} unreduced deck${unreducedDecks.length !== 1 ? 's' : ''}? This may take a moment.`,
+        onConfirm: async () => {
+          setDialog(null);
+          setReducingAll(true);
+          setReduceProgress({ current: 0, total: unreducedDecks.length });
+          reduceAllCancelled.current = false;
+
+          let errors = 0;
+
+          try {
+            for (let i = 0; i < unreducedDecks.length; i += 1) {
+              if (reduceAllCancelled.current) break;
+
+              const deck = unreducedDecks[i];
+
+              try {
+                await reduceDeck(deck.id, false);
+                setDecks((prev) =>
+                  prev.map((item) => (item.id === deck.id ? { ...item, hasReduced: true } : item))
+                );
+              } catch (e) {
+                errors += 1;
+                console.error(`Failed to reduce deck ${deck.id}`, e);
+              } finally {
+                setReduceProgress({ current: i + 1, total: unreducedDecks.length });
+              }
+            }
+          } finally {
+            setReducingAll(false);
+            setReduceProgress(null);
+            reduceAllCancelled.current = false;
+            await load();
+          }
+
+          if (errors > 0) {
+            setReduceAllError(`Reduce All completed with ${errors} error${errors !== 1 ? 's' : ''}. Check the console for details.`);
+          }
+        },
+      });
+    } catch (e) {
+      setReduceAllError(e instanceof Error ? e.message : 'Failed to prepare Reduce All');
     }
   }
 
@@ -261,7 +341,7 @@ export function DeckListPage() {
         )}
       </div>
 
-      <div className="mb-4 flex items-center gap-4">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <input
           type="text"
           placeholder="Search decks..."
@@ -269,9 +349,61 @@ export function DeckListPage() {
           onChange={(e) => setSearch(e.target.value)}
           className="w-64 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
         />
+        <select
+          value={formatFilter}
+          onChange={(e) => setFormatFilter(e.target.value)}
+          className="rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+        >
+          <option value="">All Formats</option>
+          {availableFormats.map((f) => (
+            <option key={f} value={f}>{f.charAt(0).toUpperCase() + f.slice(1)}</option>
+          ))}
+        </select>
+        <div className="flex items-center gap-1">
+          {['W', 'U', 'B', 'R', 'G'].map((color) => (
+            <button
+              key={color}
+              onClick={() => toggleColor(color)}
+              className={`flex h-7 w-7 items-center justify-center rounded-full transition-all ${
+                colorFilter.has(color)
+                  ? 'ring-2 ring-indigo-500 ring-offset-1 dark:ring-offset-gray-900'
+                  : 'opacity-50 hover:opacity-80'
+              }`}
+              title={color}
+            >
+              <i className={`ms ms-${color.toLowerCase()} ms-cost`} />
+            </button>
+          ))}
+        </div>
         <span className="text-sm text-gray-500 dark:text-gray-400">
-          {filtered.length} deck{filtered.length !== 1 ? 's' : ''}
+          Showing {filtered.length} of {decks.length} deck{decks.length !== 1 ? 's' : ''}
         </span>
+        <button
+          onClick={handleReduceAll}
+          disabled={reducingAll}
+          className={`rounded border px-3 py-1 text-xs font-medium ${
+            reducingAll
+              ? 'border-amber-300 text-amber-600'
+              : 'border-gray-300 text-gray-600 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-700'
+          } disabled:cursor-not-allowed disabled:opacity-70`}
+        >
+          Reduce All
+        </button>
+        {reducingAll && reduceProgress && (
+          <>
+            <span className="text-sm text-amber-600 dark:text-amber-400">
+              Reducing... {reduceProgress.current}/{reduceProgress.total}
+            </span>
+            <button
+              onClick={() => {
+                reduceAllCancelled.current = true;
+              }}
+              className="rounded border border-gray-300 px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-700"
+            >
+              Cancel
+            </button>
+          </>
+        )}
         <button
           onClick={() => { setPdfMode((p) => !p); if (pdfMode) { setPdfSelected(new Set()); } }}
           className={`ml-auto rounded px-3 py-1 text-xs font-medium ${
@@ -284,9 +416,13 @@ export function DeckListPage() {
         </button>
       </div>
 
+      {reduceAllError && (
+        <p className="mb-4 text-sm text-red-600 dark:text-red-400">{reduceAllError}</p>
+      )}
+
       <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
         <table className="w-full text-left text-sm">
-          <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+          <thead className="sticky top-0 z-10 bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800 dark:text-gray-400">
             <tr>
               {pdfMode && <th className="w-8 px-2 py-2" />}
               <Th onClick={() => toggleSort('name')}>Name{sortArrow('name')}</Th>
@@ -294,8 +430,8 @@ export function DeckListPage() {
               <Th onClick={() => toggleSort('metaShare')}>Meta Share{sortArrow('metaShare')}</Th>
               <th className="px-4 py-2">Category</th>
               <th className="px-4 py-2">Colors</th>
-              <th className="px-4 py-2 text-center">40</th>
-              <th className="px-4 py-2 text-center">Ped.</th>
+              <th className="px-4 py-2 text-center" title="Has 40-card reduced version">40</th>
+              <th className="px-4 py-2 text-center" title="Pedagogical/teaching deck">Ped.</th>
               <th className="px-4 py-2">Actions</th>
             </tr>
           </thead>
@@ -328,7 +464,7 @@ export function DeckListPage() {
                     {deck.metaShare != null ? `${(deck.metaShare * 100).toFixed(1)}%` : '\u2014'}
                   </td>
                   <td className="px-4 py-2"><CategoryBadge category={deck.category} /></td>
-                  <td className="px-4 py-2"><ColorPips colors={deck.colors} /></td>
+                  <td className="px-4 py-2"><ManaColorPips colors={deck.colors} /></td>
                   <td className="px-4 py-2 text-center">{deck.hasReduced ? '\u2713' : '\u2014'}</td>
                   <td className="px-4 py-2 text-center">{deck.pedagogical ? '\uD83D\uDCDA' : ''}</td>
                   <td className="px-4 py-2">

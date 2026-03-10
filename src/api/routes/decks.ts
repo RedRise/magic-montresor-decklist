@@ -4,7 +4,10 @@ import { reduceDeck } from '../../commands/reduce/reduce.service.js';
 import { getCardLookup, getStorage } from '../context.js';
 import { SUPPORTED_FORMATS, type DeckFile } from '../../types/index.js';
 import { computeAvgCmc, computeManaCurve } from '../../utils/mana-curve.js';
+import { categorizeCard } from '../../utils/card-categories.js';
 import { ReducedCardsBodySchema } from '../schemas.js';
+
+const WUBRG = ['W', 'U', 'B', 'R', 'G'];
 
 const deckRoutes = new Hono();
 
@@ -41,7 +44,7 @@ deckRoutes.get('/api/decks', async (c) => {
     category,
     tier: Number.isNaN(tier) ? undefined : (tier as 1 | 2 | 3),
     pedagogical: pedagogicalQuery === 'true' ? true : undefined
-  });
+  }, getCardLookup());
 
   return c.json(decks);
 });

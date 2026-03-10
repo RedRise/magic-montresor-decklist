@@ -22,6 +22,7 @@ function addCard(lookup: Map<string, CardData>, name: string, manaValue: number,
     name,
     manaValue,
     typeLine,
+    manaCost: '',
     colorIdentity: [],
     oracleText: '',
   });
