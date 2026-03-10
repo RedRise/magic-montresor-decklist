@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { execFileSync } from 'child_process';
+import { execFileSync, execSync } from 'child_process';
 
-const BUN_PATH = '/home/redrise/.bun/bin/bun';
+const BUN_PATH = execSync('which bun', { encoding: 'utf-8' }).trim();
 
 describe('CLI skeleton', () => {
   it('shows help with all 5 subcommands', () => {
