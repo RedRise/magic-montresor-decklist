@@ -52,9 +52,9 @@ describe('scrapeFormat', () => {
 
     const result = await scrapeFormat('standard', fetcher, storage);
     const decks = await storage.list();
-    const monoRed = decks.find((deck) => deck.id === 'standard-standard-mono-red-aggro-one');
-    const azorius = decks.find((deck) => deck.id === 'standard-standard-azorius-control-mom');
-    const izzet = decks.find((deck) => deck.id === 'standard-standard-izzet-lessons-mom');
+    const monoRed = decks.find((deck) => deck.id === 'standard-mono-red-aggro-one');
+    const azorius = decks.find((deck) => deck.id === 'standard-azorius-control-mom');
+    const izzet = decks.find((deck) => deck.id === 'standard-izzet-lessons-mom');
 
     expect(result).toEqual({
       format: 'standard',
@@ -118,7 +118,7 @@ describe('scrapeFormat', () => {
     const storage = new JsonStorage(tmpDir);
 
     await scrapeFormat('standard', fetcher, storage);
-    const izzet = await storage.load('standard-standard-izzet-lessons-mom');
+    const izzet = await storage.load('standard-izzet-lessons-mom');
 
     expect(izzet.category).toBe('combo');
   });

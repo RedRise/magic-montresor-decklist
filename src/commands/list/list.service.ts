@@ -1,6 +1,7 @@
 import type { DeckStorage } from '../../storage/storage.interface.js';
 import type { DeckFile } from '../../types/index.js';
 import { classifyTier } from '../generate/generate.service.js';
+import { inferColorsFromArchetype } from '../../utils/colors.js';
 
 export interface DeckSummary {
   id: string;
@@ -12,6 +13,8 @@ export interface DeckSummary {
   hasReduced: boolean;
   pedagogical: boolean;
   teaches?: string[];
+  metaShare?: number;
+  colors: string[];
 }
 
 export interface ListFilters {
@@ -40,7 +43,9 @@ export async function listDecks(storage: DeckStorage, filters?: ListFilters): Pr
       category: deck.category,
       cardCount: deck.cardCount,
       hasReduced,
-      pedagogical: deck.pedagogical ?? false
+      pedagogical: deck.pedagogical ?? false,
+      metaShare: deck.metaShare,
+      colors: inferColorsFromArchetype(deck.name)
     };
 
     if (deck.teaches) {

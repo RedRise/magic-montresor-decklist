@@ -26,6 +26,11 @@ export function parseCategories(html: string, format: SupportedFormat): Archetyp
   const sections = $('td.meta_arch');
 
   if (sections.length === 0) {
+    const fallback = parseCategoriesFromLiveLayout($, format);
+    if (fallback.length > 0) {
+      return fallback;
+    }
+
     throw new Error(NO_SECTIONS_ERROR);
   }
 
@@ -56,6 +61,42 @@ export function parseCategories(html: string, format: SupportedFormat): Archetyp
         format
       });
     });
+  });
+
+  return categories;
+}
+
+function parseCategoriesFromLiveLayout($: cheerio.CheerioAPI, format: SupportedFormat): ArchetypeCategory[] {
+  const categories: ArchetypeCategory[] = [];
+  const headers = $('div.meta_arch');
+
+  headers.each((_, header) => {
+    const headerText = $(header).text().trim().toUpperCase();
+    const rawCategory = headerText.split(/\s+/)[0];
+    const category = CATEGORY_MAP[rawCategory as keyof typeof CATEGORY_MAP];
+
+    if (!category) {
+      return;
+    }
+
+    let current = $(header).next();
+    while (current.length > 0 && !current.is('div.meta_arch')) {
+      if (current.hasClass('hover_tr')) {
+        const archetype = current.find('a[href^="archetype"]').first().text().trim();
+        const percentMatch = current.text().match(/(\d+(?:\.\d+)?)\s*%/);
+
+        if (archetype && percentMatch) {
+          categories.push({
+            archetype,
+            category,
+            metaShare: Number.parseFloat(percentMatch[1]) / 100,
+            format
+          });
+        }
+      }
+
+      current = current.next();
+    }
   });
 
   return categories;

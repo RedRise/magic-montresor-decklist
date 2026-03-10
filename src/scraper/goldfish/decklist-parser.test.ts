@@ -36,6 +36,13 @@ describe('parseMtgoDecklist', () => {
     expect(warnSpy).toHaveBeenCalledTimes(1);
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('60'));
   });
+
+  it('supports sideboard marker line without blank separator', () => {
+    const result = parseMtgoDecklist('60 Mountain\nSideboard\n2 Tormod\'s Crypt\n');
+
+    expect(result.mainboard).toEqual([{ name: 'Mountain', quantity: 60 }]);
+    expect(result.sideboard).toEqual([{ name: "Tormod's Crypt", quantity: 2 }]);
+  });
 });
 
 describe('parseDecklistPage', () => {

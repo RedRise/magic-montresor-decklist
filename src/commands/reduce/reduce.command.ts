@@ -27,7 +27,14 @@ export const reduceCommand = defineCommand({
     const deckPath = path.resolve(args.deck);
     const outputPath = path.resolve(args.output ?? args.deck);
 
-    const rawDeck = await readFile(deckPath, 'utf-8');
+    let rawDeck: string;
+    try {
+      rawDeck = await readFile(deckPath, 'utf-8');
+    } catch {
+      consola.error(`Deck file not found: ${deckPath}`);
+      consola.info('Tip: Run `mtg scrape --format <format>` or `mtg pedagogical` to generate deck files first.');
+      process.exit(1);
+    }
     const deck = JSON.parse(rawDeck) as DeckFile;
 
     let cardLookup = buildCardLookup([]);

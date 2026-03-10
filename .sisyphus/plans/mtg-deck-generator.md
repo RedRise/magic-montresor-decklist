@@ -219,7 +219,7 @@ Max Concurrent: 5 (Waves 2 & 3)
 
 ## TODOs
 
-- [ ] 1. Project Scaffolding + Configuration
+- [x] 1. Project Scaffolding + Configuration
 
   **What to do**:
   - Initialize git repo (`git init`)
@@ -303,7 +303,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `package.json, tsconfig.json, vitest.config.ts, .gitignore, src/index.ts`
   - Pre-commit: `bunx tsc --noEmit`
 
-- [ ] 2. Core Types + Zod Schemas
+- [x] 2. Core Types + Zod Schemas
 
   **What to do**:
   - TDD: Write tests FIRST in `src/types/schemas.test.ts`
@@ -418,7 +418,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `src/types/deck.ts, src/types/schemas.ts, src/types/formats.ts, src/types/index.ts, src/types/schemas.test.ts`
   - Pre-commit: `bun test src/types/`
 
-- [ ] 3. CLI Skeleton with citty
+- [x] 3. CLI Skeleton with citty
 
   **What to do**:
   - TDD: Write integration test in `src/commands/cli.test.ts`
@@ -501,7 +501,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `src/index.ts, src/commands/scrape/scrape.command.ts, src/commands/generate/generate.command.ts, src/commands/reduce/reduce.command.ts, src/commands/pedagogical/pedagogical.command.ts, src/commands/list/list.command.ts, src/commands/cli.test.ts`
   - Pre-commit: `bun test`
 
-- [ ] 4. HTTP Fetcher Layer
+- [x] 4. HTTP Fetcher Layer
 
   **What to do**:
   - TDD: Write tests in `src/scraper/fetcher/fetcher.test.ts`
@@ -583,7 +583,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `src/scraper/fetcher/fetcher.interface.ts, src/scraper/fetcher/http-fetcher.ts, src/scraper/fetcher/mock-fetcher.ts, src/scraper/fetcher/index.ts, src/scraper/fetcher/fetcher.test.ts`
   - Pre-commit: `bun test`
 
-- [ ] 5. JSON File Storage Layer
+- [x] 5. JSON File Storage Layer
 
   **What to do**:
   - TDD: Write tests in `src/storage/storage.test.ts`
@@ -658,7 +658,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `src/storage/storage.interface.ts, src/storage/json-storage.ts, src/storage/index.ts, src/storage/storage.test.ts`
   - Pre-commit: `bun test`
 
-- [ ] 6. Test Fixture Files
+- [x] 6. Test Fixture Files
 
   **What to do**:
   - Create realistic HTML fixture files for scraper tests:
@@ -729,7 +729,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `src/test/fixtures/mtggoldfish-metagame-standard.html, src/test/fixtures/mtggoldfish-archetype-page.html, src/test/fixtures/mtgtop8-format-standard.html, src/test/fixtures/sample-deck-60.json, src/test/fixtures/scryfall-cards-sample.json`
   - Pre-commit: —
 
-- [ ] 7. MTGGoldfish Metagame Parser
+- [x] 7. MTGGoldfish Metagame Parser
 
   **What to do**:
   - TDD: Write tests in `src/scraper/goldfish/metagame-parser.test.ts`
@@ -808,7 +808,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `src/scraper/goldfish/metagame-parser.ts, src/scraper/goldfish/metagame-parser.test.ts`
   - Pre-commit: `bun test`
 
-- [ ] 8. MTGGoldfish Decklist Parser
+- [x] 8. MTGGoldfish Decklist Parser
 
   **What to do**:
   - TDD: Write tests in `src/scraper/goldfish/decklist-parser.test.ts`
@@ -884,7 +884,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `src/scraper/goldfish/decklist-parser.ts, src/scraper/goldfish/decklist-parser.test.ts, src/scraper/goldfish/index.ts`
   - Pre-commit: `bun test`
 
-- [ ] 9. MTGTop8 Category Parser
+- [x] 9. MTGTop8 Category Parser
 
   **What to do**:
   - TDD: Write tests in `src/scraper/mtgtop8/category-parser.test.ts`
@@ -965,7 +965,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `src/scraper/mtgtop8/category-parser.ts, src/scraper/mtgtop8/category-parser.test.ts, src/scraper/mtgtop8/index.ts`
   - Pre-commit: `bun test`
 
-- [ ] 10. Scrape Command — Wire Fetcher + Parsers + Storage
+- [x] 10. Scrape Command — Wire Fetcher + Parsers + Storage
 
   **What to do**:
   - TDD: Write tests in `src/commands/scrape/scrape.service.test.ts`
@@ -1057,7 +1057,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `src/commands/scrape/scrape.service.ts, src/commands/scrape/scrape.service.test.ts, src/commands/scrape/scrape.command.ts`
   - Pre-commit: `bun test`
 
-- [ ] 11. Scryfall Bulk Data Handler
+- [x] 11. Scryfall Bulk Data Handler
 
   **What to do**:
   - TDD: Write tests in `src/scryfall/scryfall.test.ts`
@@ -1165,7 +1165,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `src/scryfall/scryfall.service.ts, src/scryfall/scryfall.test.ts, src/scryfall/index.ts`
   - Pre-commit: `bun test`
 
-- [ ] 12. Tier Classification + Generate Command
+- [x] 12. Tier Classification + Generate Command
 
   **What to do**:
   - TDD: Write tests in `src/commands/generate/generate.service.test.ts`
@@ -1270,7 +1270,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `src/commands/generate/generate.service.ts, src/commands/generate/generate.service.test.ts, src/commands/generate/generate.command.ts`
   - Pre-commit: `bun test`
 
-- [ ] 13. 40-Card Reduction Algorithm + Reduce Command
+- [x] 13. 40-Card Reduction Algorithm + Reduce Command
 
   **What to do**:
   - TDD: Write tests in `src/commands/reduce/reduce.service.test.ts`
@@ -1393,7 +1393,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `src/commands/reduce/reduce.service.ts, src/commands/reduce/reduce.service.test.ts, src/commands/reduce/reduce.command.ts`
   - Pre-commit: `bun test`
 
-- [ ] 14. Pedagogical Curated Decks + Command
+- [x] 14. Pedagogical Curated Decks + Command
 
   **What to do**:
   - TDD: Write tests in `src/commands/pedagogical/pedagogical.service.test.ts`
@@ -1507,7 +1507,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `src/commands/pedagogical/deck-data.ts, src/commands/pedagogical/pedagogical.service.ts, src/commands/pedagogical/pedagogical.service.test.ts, src/commands/pedagogical/pedagogical.command.ts`
   - Pre-commit: `bun test`
 
-- [ ] 15. List Command
+- [x] 15. List Command
 
   **What to do**:
   - TDD: Write tests in `src/commands/list/list.service.test.ts`
@@ -1580,7 +1580,7 @@ Max Concurrent: 5 (Waves 2 & 3)
   - Files: `src/commands/list/list.service.ts, src/commands/list/list.service.test.ts, src/commands/list/list.command.ts`
   - Pre-commit: `bun test`
 
-- [ ] 16. Error Handling + Retry Logic
+- [x] 16. Error Handling + Retry Logic
 
   **What to do**:
   - TDD: Write tests in `src/scraper/fetcher/retry.test.ts`
@@ -1681,19 +1681,19 @@ Max Concurrent: 5 (Waves 2 & 3)
 
 > 4 review agents run in PARALLEL. ALL must APPROVE. Rejection → fix → re-run.
 
-- [ ] F1. **Plan Compliance Audit** — `oracle`
+- [x] F1. **Plan Compliance Audit** — `oracle`
   Read the plan end-to-end. For each "Must Have": verify implementation exists (read file, run command). For each "Must NOT Have": search codebase for forbidden patterns — reject with file:line if found. Check evidence files exist in `.sisyphus/evidence/`. Compare deliverables against plan.
   Output: `Must Have [N/N] | Must NOT Have [N/N] | Tasks [N/N] | VERDICT: APPROVE/REJECT`
 
-- [ ] F2. **Code Quality Review** — `unspecified-high`
+- [x] F2. **Code Quality Review** — `unspecified-high`
   Run `bunx tsc --noEmit` + `bun test`. Review all changed files for: `as any`/`@ts-ignore`, empty catches, `console.log` in prod, commented-out code, unused imports. Check AI slop: excessive comments, over-abstraction, generic names (data/result/item/temp). Verify Zod schemas validate scraped data correctly.
   Output: `Build [PASS/FAIL] | Tests [N pass/N fail] | Files [N clean/N issues] | VERDICT`
 
-- [ ] F3. **Real Manual QA** — `unspecified-high`
+- [x] F3. **Real Manual QA** — `unspecified-high`
   Start from clean state. Execute EVERY QA scenario from EVERY task — follow exact steps, capture evidence. Test cross-command integration (scrape → generate → reduce pipeline). Test edge cases: invalid format, empty metagame, network error simulation. Save to `.sisyphus/evidence/final-qa/`.
   Output: `Scenarios [N/N pass] | Integration [N/N] | Edge Cases [N tested] | VERDICT`
 
-- [ ] F4. **Scope Fidelity Check** — `deep`
+- [x] F4. **Scope Fidelity Check** — `deep`
   For each task: read "What to do", read actual diff. Verify 1:1 — everything in spec was built, nothing beyond spec was built. Check "Must NOT do" compliance: no sideboard handling, no Commander, no price tracking, no web server, no `/deck/download/` usage. Flag unaccounted changes.
   Output: `Tasks [N/N compliant] | Guardrails [N/N respected] | Unaccounted [CLEAN/N files] | VERDICT`
 

@@ -1,0 +1,340 @@
+import { useEffect, useState, useMemo } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { fetchDeck, saveReducedCards, reduceDeck } from '../api/client';
+import type { DeckDetail, CardEntry } from '../api/types';
+import { CategoryBadge } from '../components/CategoryBadge';
+import { ColorPips } from '../components/ColorPips';
+import { ManaCurveChart } from '../components/ManaCurveChart';
+import { ScryfallTooltip } from '../components/ScryfallTooltip';
+
+interface EditEntry {
+  name: string;
+  maxQty: number;
+  included: boolean;
+  qty: number;
+}
+
+export function DeckDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const [deck, setDeck] = useState<DeckDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showOverlay, setShowOverlay] = useState(true);
+  const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editEntries, setEditEntries] = useState<EditEntry[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    setLoading(true);
+    fetchDeck(id)
+      .then(setDeck)
+      .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load deck'))
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  const hasReduced = deck?.reducedCards && deck.reducedCards.length > 0;
+
+  const reducedMap = useMemo(() => {
+    if (!deck?.reducedCards) return new Map<string, number>();
+    return new Map(deck.reducedCards.map((c) => [c.name, c.quantity]));
+  }, [deck?.reducedCards]);
+
+  const sortedCards = useMemo(() => {
+    if (!deck) return [];
+    return [...deck.cards].sort((a, b) => a.name.localeCompare(b.name));
+  }, [deck]);
+
+  function getCardStatus(card: CardEntry): 'excluded' | 'reduced' | 'included' | 'none' {
+    if (!showOverlay || !hasReduced) return 'none';
+    const rQty = reducedMap.get(card.name);
+    if (rQty == null) return 'excluded';
+    if (rQty < card.quantity) return 'reduced';
+    return 'included';
+  }
+
+  async function handleCopy() {
+    if (!deck) return;
+    const cards = showOverlay && hasReduced ? deck.reducedCards! : deck.cards;
+    const text = cards.map((c) => `${c.quantity} ${c.name}`).join('\n');
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  const editTotal = useMemo(
+    () => editEntries.filter((e) => e.included).reduce((sum, e) => sum + e.qty, 0),
+    [editEntries],
+  );
+
+  function startEditing() {
+    if (!deck) return;
+    const entries: EditEntry[] = [...deck.cards]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((card) => {
+        const rQty = reducedMap.get(card.name);
+        return {
+          name: card.name,
+          maxQty: card.quantity,
+          included: rQty != null,
+          qty: rQty ?? card.quantity,
+        };
+      });
+    setEditEntries(entries);
+    setEditing(true);
+  }
+
+  function cancelEditing() {
+    setEditing(false);
+    setEditEntries([]);
+  }
+
+  function toggleCard(idx: number) {
+    setEditEntries((prev) =>
+      prev.map((e, i) =>
+        i === idx ? { ...e, included: !e.included, qty: e.included ? 0 : e.maxQty } : e,
+      ),
+    );
+  }
+
+  function setCardQty(idx: number, qty: number) {
+    setEditEntries((prev) =>
+      prev.map((e, i) =>
+        i === idx ? { ...e, qty: Math.max(1, Math.min(qty, e.maxQty)) } : e,
+      ),
+    );
+  }
+
+  async function handleSave() {
+    if (!id || editTotal !== 40) return;
+    setSaving(true);
+    try {
+      const reducedCards: CardEntry[] = editEntries
+        .filter((e) => e.included)
+        .map((e) => ({ name: e.name, quantity: e.qty }));
+      const updated = await saveReducedCards(id, reducedCards);
+      setDeck(updated);
+      setEditing(false);
+      setEditEntries([]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Save failed');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleResetToAuto() {
+    if (!id) return;
+    setSaving(true);
+    try {
+      const updated = await reduceDeck(id, true);
+      setDeck(updated);
+      setEditing(false);
+      setEditEntries([]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Reset failed');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) return <p className="py-12 text-center text-gray-500 dark:text-gray-400">Loading deck...</p>;
+  if (error || !deck) {
+    return (
+      <div className="py-12 text-center">
+        <p className="text-red-600 dark:text-red-400">{error ?? 'Deck not found'}</p>
+        <Link to="/" className="mt-2 inline-block text-sm text-indigo-600 hover:underline dark:text-indigo-400">
+          Back to decks
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <Link to="/" className="mb-4 inline-block text-sm text-indigo-600 hover:underline dark:text-indigo-400">
+        &larr; Back to decks
+      </Link>
+
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{deck.name}</h1>
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-gray-600 dark:text-gray-400">
+          <span className="capitalize">{deck.format}</span>
+          <CategoryBadge category={deck.category} />
+          <ColorPips colors={[]} />
+          {deck.metaShare != null && (
+            <span>Meta: {(deck.metaShare * 100).toFixed(1)}%</span>
+          )}
+          {deck.sourceUrl && (
+            <a href={deck.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline dark:text-indigo-400">
+              Source
+            </a>
+          )}
+          <span>{deck.cardCount} cards</span>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Cards</h2>
+              {!editing && hasReduced && (
+                <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                  <input
+                    type="checkbox"
+                    checked={showOverlay}
+                    onChange={(e) => setShowOverlay(e.target.checked)}
+                    className="rounded"
+                  />
+                  Show 40-card overlay
+                </label>
+              )}
+              {editing && (
+                <span className={`rounded px-2 py-0.5 text-xs font-bold ${
+                  editTotal === 40
+                    ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+                    : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                }`}>
+                  {editTotal}/40 cards
+                </span>
+              )}
+            </div>
+            <div className="flex gap-2">
+              {editing ? (
+                <>
+                  <button
+                    onClick={handleSave}
+                    disabled={saving || editTotal !== 40}
+                    className="rounded-md bg-indigo-600 px-3 py-1 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                  >
+                    {saving ? 'Saving...' : 'Save'}
+                  </button>
+                  <button
+                    onClick={handleResetToAuto}
+                    disabled={saving}
+                    className="rounded-md border border-gray-300 px-3 py-1 text-sm text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                  >
+                    Reset to auto
+                  </button>
+                  <button
+                    onClick={cancelEditing}
+                    disabled={saving}
+                    className="rounded-md px-3 py-1 text-sm text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700"
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    onClick={startEditing}
+                    className="rounded-md border border-indigo-300 px-3 py-1 text-sm font-medium text-indigo-600 hover:bg-indigo-50 dark:border-indigo-700 dark:text-indigo-400 dark:hover:bg-indigo-900/20"
+                  >
+                    Edit 40-card
+                  </button>
+                  <button
+                    onClick={handleCopy}
+                    className="rounded-md border border-gray-300 px-3 py-1 text-sm text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                  >
+                    {copied ? 'Copied!' : 'Copy decklist'}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {editing ? (
+            <ul className="space-y-0.5">
+              {editEntries.map((entry, idx) => (
+                <li
+                  key={entry.name}
+                  className={`flex items-center gap-2 rounded px-2 py-1 text-sm ${
+                    entry.included
+                      ? 'text-gray-900 dark:text-gray-100'
+                      : 'text-gray-400 opacity-50 dark:text-gray-600'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={entry.included}
+                    onChange={() => toggleCard(idx)}
+                    className="rounded"
+                  />
+                  {entry.included && (
+                    <span className="flex items-center gap-1">
+                      <button
+                        onClick={() => setCardQty(idx, entry.qty - 1)}
+                        disabled={entry.qty <= 1}
+                        className="h-5 w-5 rounded border border-gray-300 text-xs leading-none hover:bg-gray-100 disabled:opacity-30 dark:border-gray-600 dark:hover:bg-gray-700"
+                      >
+                        -
+                      </button>
+                      <span className="w-6 text-center font-mono text-xs">{entry.qty}</span>
+                      <button
+                        onClick={() => setCardQty(idx, entry.qty + 1)}
+                        disabled={entry.qty >= entry.maxQty}
+                        className="h-5 w-5 rounded border border-gray-300 text-xs leading-none hover:bg-gray-100 disabled:opacity-30 dark:border-gray-600 dark:hover:bg-gray-700"
+                      >
+                        +
+                      </button>
+                      <span className="text-xs text-gray-400">/{entry.maxQty}</span>
+                    </span>
+                  )}
+                  {!entry.included && (
+                    <span className="w-[88px]" />
+                  )}
+                  <ScryfallTooltip cardName={entry.name}>
+                    <span className={entry.included ? 'hover:text-indigo-600 dark:hover:text-indigo-400' : 'line-through'}>
+                      {entry.name}
+                    </span>
+                  </ScryfallTooltip>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="space-y-0.5">
+              {sortedCards.map((card) => {
+                const status = getCardStatus(card);
+                const rQty = reducedMap.get(card.name);
+                return (
+                  <li
+                    key={card.name}
+                    className={`flex items-center gap-2 rounded px-2 py-1 text-sm ${
+                      status === 'excluded'
+                        ? 'text-gray-400 line-through opacity-40 dark:text-gray-600'
+                        : status === 'included'
+                          ? 'border-l-2 border-green-500 text-gray-900 dark:text-gray-100'
+                          : status === 'reduced'
+                            ? 'border-l-2 border-amber-500 text-gray-900 dark:text-gray-100'
+                            : 'text-gray-900 dark:text-gray-100'
+                    }`}
+                  >
+                    <span className="w-10 text-right font-mono text-xs text-gray-500 dark:text-gray-400">
+                      {status === 'reduced' ? (
+                        <><span className="text-amber-600 dark:text-amber-400">{rQty}</span>/{card.quantity}</>
+                      ) : (
+                        `${card.quantity}x`
+                      )}
+                    </span>
+                    <ScryfallTooltip cardName={card.name}>
+                      <span className="hover:text-indigo-600 dark:hover:text-indigo-400">{card.name}</span>
+                    </ScryfallTooltip>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        <div className="space-y-6">
+          <div>
+            <h3 className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">Mana Curve</h3>
+            <ManaCurveChart manaCurve={deck.manaCurve} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

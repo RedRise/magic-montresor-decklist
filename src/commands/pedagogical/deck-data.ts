@@ -7,11 +7,20 @@ interface PedagogicalDeckDefinition {
   name: string;
   teaches: string[];
   cards: CardEntry[];
+  category?: 'aggro' | 'control' | 'combo';
+}
+
+function inferCategory(teaches: string[]): 'aggro' | 'control' | 'combo' | undefined {
+  if (teaches.includes('aggro')) return 'aggro';
+  if (teaches.includes('control')) return 'control';
+  if (teaches.includes('combo')) return 'combo';
+  return undefined;
 }
 
 function buildDeck(definition: PedagogicalDeckDefinition): DeckFile {
   const cards = definition.cards.map((card) => ({ ...card }));
   const cardCount = cards.reduce((total, card) => total + card.quantity, 0);
+  const category = definition.category ?? inferCategory(definition.teaches);
 
   return {
     id: definition.id,
@@ -22,7 +31,8 @@ function buildDeck(definition: PedagogicalDeckDefinition): DeckFile {
     cards,
     cardCount,
     pedagogical: true,
-    teaches: [...definition.teaches]
+    teaches: [...definition.teaches],
+    ...(category !== undefined ? { category } : {})
   };
 }
 
@@ -81,6 +91,7 @@ const PEDAGOGICAL_DECK_DEFINITIONS: PedagogicalDeckDefinition[] = [
   {
     id: 'pedagogical-mono-black-midrange',
     name: 'Mono-Black Midrange',
+    category: 'control',
     teaches: ['midrange', 'removal', 'hand_disruption'],
     cards: [
       { name: 'Swamp', quantity: 24 },

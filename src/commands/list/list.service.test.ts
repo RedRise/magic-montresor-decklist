@@ -75,7 +75,9 @@ describe('listDecks', () => {
       category: 'aggro',
       cardCount: 60,
       hasReduced: false,
-      pedagogical: false
+      pedagogical: false,
+      metaShare: 0.12,
+      colors: ['U', 'R']
     });
   });
 

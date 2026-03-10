@@ -33,6 +33,11 @@ export function parseMtgoDecklist(text: string): { mainboard: CardEntry[]; sideb
       continue;
     }
 
+    if (/^sideboard$/i.test(line)) {
+      inSideboard = true;
+      continue;
+    }
+
     const match = line.match(/^(\d+)\s+(.+)$/);
 
     if (!match) {

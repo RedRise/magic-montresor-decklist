@@ -20,8 +20,12 @@ export function parseMetagame(html: string, format: SupportedFormat): MetagameEn
       const anchor = tileElement.find('span.deck-price-paper > a').first();
       const href = anchor.attr('href') ?? '';
       const slug = extractSlug(href);
-      const metaShareText = tileElement.find('div.archetype-tile-statistic-value').first().text().trim();
-      const deckCountText = tileElement.find('span.archetype-deck-count').first().text().trim();
+      const statsValue = tileElement.find('div.archetype-tile-statistic-value').first();
+      const metaShareText = statsValue.clone().find('span').remove().end().text().trim();
+      const deckCountText =
+        tileElement.find('span.archetype-deck-count').first().text().trim() ||
+        tileElement.find('span.archetype-tile-statistic-value-extra-data').first().text().trim() ||
+        statsValue.find('span').first().text().trim();
 
       const entry = {
         archetype: anchor.text().trim(),
