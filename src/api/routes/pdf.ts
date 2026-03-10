@@ -44,11 +44,13 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function getDeckCards(deck: DeckFile, version: '40' | '60'): CardEntry[] {
-  if (version === '40' && deck.reducedCards && deck.reducedCards.length > 0) {
-    return deck.reducedCards;
+function getDeckCards(deck: DeckFile, version: '40' | '60'): CardEntry[] | null {
+  if (version === '40') {
+    if (deck.reducedCards && deck.reducedCards.length > 0) {
+      return deck.reducedCards;
+    }
+    return null;
   }
-
   return deck.cards;
 }
 
@@ -75,6 +77,7 @@ pdfRoutes.post('/api/pdf', async (c) => {
       }
 
       const cards = getDeckCards(deck, version);
+      if (!cards) continue;
       const totalCards = cards.reduce((sum, card) => sum + card.quantity, 0);
       const sections = groupCardsBySection(cards);
 

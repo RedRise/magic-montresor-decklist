@@ -118,6 +118,11 @@ deckRoutes.put('/api/decks/:id/reduced-cards', async (c) => {
   const body = ReducedCardsBodySchema.parse(await c.req.json());
   const deck = await storage.load(id);
 
+  const cardNames = body.reducedCards.map((card) => card.name);
+  if (new Set(cardNames).size !== cardNames.length) {
+    return c.json({ error: 'Duplicate card names in reduced cards.' }, 400);
+  }
+
   const totalQuantity = body.reducedCards.reduce((sum, card) => sum + card.quantity, 0);
   if (totalQuantity !== 40) {
     return c.json({ error: 'Reduced cards must total exactly 40.' }, 400);
