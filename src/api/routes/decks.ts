@@ -3,10 +3,30 @@ import { listDecks } from '../../commands/list/list.service.js';
 import { reduceDeck } from '../../commands/reduce/reduce.service.js';
 import { getCardLookup, getStorage } from '../context.js';
 import { SUPPORTED_FORMATS, type DeckFile } from '../../types/index.js';
-import { computeManaCurve } from '../../utils/mana-curve.js';
+import { computeAvgCmc, computeManaCurve } from '../../utils/mana-curve.js';
 import { ReducedCardsBodySchema } from '../schemas.js';
 
 const deckRoutes = new Hono();
+
+function toDeckDetailResponse(deck: DeckFile) {
+  const lookup = getCardLookup();
+  const manaCurve = computeManaCurve(deck.cards, lookup);
+  const avgCmc = computeAvgCmc(deck.cards, lookup);
+  const reducedManaCurve = deck.reducedCards
+    ? computeManaCurve(deck.reducedCards, lookup)
+    : undefined;
+  const reducedAvgCmc = deck.reducedCards
+    ? computeAvgCmc(deck.reducedCards, lookup)
+    : undefined;
+
+  return {
+    ...deck,
+    manaCurve,
+    avgCmc,
+    reducedManaCurve,
+    reducedAvgCmc,
+  };
+}
 
 deckRoutes.get('/api/decks', async (c) => {
   const format = c.req.query('format');
@@ -47,12 +67,7 @@ deckRoutes.get('/api/decks/:id', async (c) => {
   }
 
   const deck = await storage.load(id);
-  const manaCurve = computeManaCurve(deck.cards, getCardLookup());
-
-  return c.json({
-    ...deck,
-    manaCurve
-  });
+  return c.json(toDeckDetailResponse(deck));
 });
 
 deckRoutes.delete('/api/decks/:id', async (c) => {
@@ -99,7 +114,7 @@ deckRoutes.put('/api/decks/:id/reduced-cards', async (c) => {
   deck.reducedCards = body.reducedCards;
   await storage.save(deck);
 
-  return c.json(deck);
+  return c.json(toDeckDetailResponse(deck));
 });
 
 deckRoutes.post('/api/decks/:id/reduce', async (c) => {
@@ -121,7 +136,7 @@ deckRoutes.post('/api/decks/:id/reduce', async (c) => {
   reduceDeck(deckClone, getCardLookup());
   await storage.save(deckClone);
 
-  return c.json(deckClone);
+  return c.json(toDeckDetailResponse(deckClone));
 });
 
 export { deckRoutes };

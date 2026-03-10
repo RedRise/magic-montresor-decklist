@@ -34,6 +34,9 @@ export interface ApiDeckDetail {
   pedagogical?: boolean;
   teaches?: string[];
   manaCurve: ManaCurve;
+  avgCmc: number;
+  reducedManaCurve?: ManaCurve;
+  reducedAvgCmc?: number;
 }
 
 export interface ApiFormatStatus {
