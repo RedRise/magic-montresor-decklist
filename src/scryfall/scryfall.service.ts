@@ -39,6 +39,7 @@ interface RawCard {
   color_identity?: unknown;
   oracle_text?: unknown;
   card_faces?: unknown;
+  layout?: unknown;
 }
 
 function isString(value: unknown): value is string {
@@ -71,6 +72,14 @@ function addCardToLookup(lookup: CardLookup, rawCard: unknown): void {
   }
 
   const card = rawCard as RawCard;
+
+  // Skip non-playable card types: art_series ("Card // Card"), tokens, emblems
+  const NON_PLAYABLE_LAYOUTS = new Set([
+    'art_series', 'token', 'double_faced_token', 'emblem', 'planar', 'scheme', 'vanguard',
+  ]);
+  if (isString(card.layout) && NON_PLAYABLE_LAYOUTS.has(card.layout)) {
+    return;
+  }
 
   if (!isString(card.name) || !isString(card.type_line)) {
     return;
