@@ -141,4 +141,24 @@ describe('JsonStorage', () => {
     await storage.delete('to-delete');
     expect(await storage.exists('to-delete')).toBe(false);
   });
+
+  it('list skips malformed JSON files', async () => {
+    await storage.save(makeTestDeck({ id: 'valid-deck' }));
+    await fs.writeFile(path.join(tmpDir, 'broken.json'), '{"id":"broken"', 'utf-8');
+
+    const decks = await storage.list();
+
+    expect(decks).toHaveLength(1);
+    expect(decks[0].id).toBe('valid-deck');
+  });
+
+  it('list skips JSON files that do not match DeckFile schema', async () => {
+    await storage.save(makeTestDeck({ id: 'valid-deck' }));
+    await fs.writeFile(path.join(tmpDir, 'invalid-shape.json'), JSON.stringify({ id: 'oops' }), 'utf-8');
+
+    const decks = await storage.list();
+
+    expect(decks).toHaveLength(1);
+    expect(decks[0].id).toBe('valid-deck');
+  });
 });

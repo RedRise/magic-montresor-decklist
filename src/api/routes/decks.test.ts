@@ -167,6 +167,61 @@ describe('deckRoutes', () => {
     expect(data.manaCurve).toEqual({ '0': 0, '1': 4, '2': 0, '3': 0, '4': 0, '5+': 0 });
   });
 
+  it('GET /api/decks/:id returns enriched card fields', async () => {
+    storage.load.mockResolvedValue(createDeck({ cards: [{ name: 'Mountain', quantity: 20 }, { name: 'Lightning Bolt', quantity: 4 }] }));
+
+    const res = await testApp.request('http://localhost/api/decks/modern-burn');
+    const data = await res.json();
+
+    const mountain = data.cards.find((c: { name: string }) => c.name === 'Mountain');
+    expect(mountain).toBeDefined();
+    expect(mountain.typeLine).toBe('Basic Land - Mountain');
+    expect(mountain.manaCost).toBe('');
+    expect(mountain.colorIdentity).toEqual(['R']);
+    expect(mountain.category).toBe('land');
+
+    const bolt = data.cards.find((c: { name: string }) => c.name === 'Lightning Bolt');
+    expect(bolt).toBeDefined();
+    expect(bolt.typeLine).toBe('Instant');
+    expect(bolt.manaCost).toBe('{R}');
+    expect(bolt.colorIdentity).toEqual(['R']);
+    expect(bolt.category).toBe('instant-sorcery');
+  });
+
+  it('GET /api/decks/:id returns avgCmc computed from non-land cards', async () => {
+    storage.load.mockResolvedValue(createDeck({ cards: [{ name: 'Mountain', quantity: 20 }, { name: 'Lightning Bolt', quantity: 4 }] }));
+
+    const res = await testApp.request('http://localhost/api/decks/modern-burn');
+    const data = await res.json();
+
+    expect(data.avgCmc).toBe(1);
+  });
+
+  it('GET /api/decks/:id returns colors derived from card colorIdentity', async () => {
+    storage.load.mockResolvedValue(createDeck({ cards: [{ name: 'Mountain', quantity: 20 }, { name: 'Lightning Bolt', quantity: 4 }] }));
+
+    const res = await testApp.request('http://localhost/api/decks/modern-burn');
+    const data = await res.json();
+
+    expect(data.colors).toEqual(['R']);
+  });
+
+  it('GET /api/decks/:id uses fallback values for cards not in lookup', async () => {
+    storage.load.mockResolvedValue(createDeck({ cards: [{ name: 'Unknown Card XYZ', quantity: 4 }] }));
+
+    const res = await testApp.request('http://localhost/api/decks/modern-burn');
+    const data = await res.json();
+
+    expect(res.status).toBe(200);
+    const unknown = data.cards[0];
+    expect(unknown.typeLine).toBe('Unknown');
+    expect(unknown.manaCost).toBe('');
+    expect(unknown.colorIdentity).toEqual([]);
+    expect(unknown.category).toBe('instant-sorcery');
+    expect(data.avgCmc).toBe(0);
+    expect(data.colors).toEqual([]);
+  });
+
   it('GET /api/decks/nonexistent returns 404', async () => {
     storage.exists.mockResolvedValue(false);
 

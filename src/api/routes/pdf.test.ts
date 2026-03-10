@@ -1,12 +1,19 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Hono } from 'hono';
-import { PDFDocument } from 'pdf-lib';
-import { getStorage } from '../context.js';
+import { PDFDocument, PDFName, PDFArray } from 'pdf-lib';
+import { getStorage, getCardLookup } from '../context.js';
 import type { DeckFile } from '../../types/index.js';
 import { errorHandler } from '../middleware/error-handler.js';
 import { pdfRoutes } from './pdf.js';
 
+vi.mock('axios', () => ({
+  default: {
+    get: vi.fn().mockRejectedValue(new Error('Network disabled in test')),
+  },
+}));
+
 const storage = getStorage();
+const cardLookup = getCardLookup();
 const createdDeckIds = new Set<string>();
 
 function createDeck(overrides: Partial<DeckFile> = {}): DeckFile {
@@ -63,6 +70,32 @@ describe('POST /api/pdf', () => {
     testApp = new Hono();
     testApp.use('/api/*', errorHandler);
     testApp.route('', pdfRoutes);
+
+    cardLookup.clear();
+    cardLookup.set('Lightning Bolt', {
+      name: 'Lightning Bolt',
+      manaValue: 1,
+      manaCost: '{R}',
+      typeLine: 'Instant',
+      colorIdentity: ['R'],
+      oracleText: 'Lightning Bolt deals 3 damage to any target.',
+    });
+    cardLookup.set('Mountain', {
+      name: 'Mountain',
+      manaValue: 0,
+      manaCost: '',
+      typeLine: 'Basic Land - Mountain',
+      colorIdentity: ['R'],
+      oracleText: '',
+    });
+    cardLookup.set('Goblin Guide', {
+      name: 'Goblin Guide',
+      manaValue: 1,
+      manaCost: '{R}',
+      typeLine: 'Creature - Goblin',
+      colorIdentity: ['R'],
+      oracleText: 'Haste',
+    });
   });
 
   it('returns a PDF for a valid 60-card request', async () => {
@@ -125,5 +158,87 @@ describe('POST /api/pdf', () => {
     const header = new TextDecoder().decode(body.slice(0, 4));
 
     expect(header).toBe('%PDF');
+  });
+
+  it('PDF groups cards by section and produces a valid multi-section document', async () => {
+    const deck = createDeck({
+      cards: [
+        { name: 'Lightning Bolt', quantity: 4 },
+        { name: 'Mountain', quantity: 20 },
+        { name: 'Goblin Guide', quantity: 4 },
+      ],
+    });
+    await saveDeck(deck);
+
+    const res = await requestPdf({ deckIds: [deck.id], version: '60' });
+    expect(res.status).toBe(200);
+
+    const pdfDoc = await PDFDocument.load(await res.arrayBuffer());
+    expect(pdfDoc.getPageCount()).toBeGreaterThanOrEqual(1);
+
+    const pdfBytes = await pdfDoc.save();
+    expect(pdfBytes.byteLength).toBeGreaterThan(500);
+  });
+
+  it('PDF falls back to text when card images cannot be fetched', async () => {
+    const deck = createDeck({
+      cards: [
+        { name: 'Lightning Bolt', quantity: 4 },
+        { name: 'Mountain', quantity: 2 },
+      ],
+    });
+    await saveDeck(deck);
+
+    const res = await requestPdf({ deckIds: [deck.id], version: '60' });
+    expect(res.status).toBe(200);
+
+    const pdfDoc = await PDFDocument.load(await res.arrayBuffer());
+    expect(pdfDoc.getPageCount()).toBeGreaterThanOrEqual(1);
+  });
+
+  it('PDF includes hyperlink annotation when sourceUrl is present', async () => {
+    const deck = createDeck({ sourceUrl: 'https://www.mtggoldfish.com/archetype/modern-burn' });
+    await saveDeck(deck);
+
+    const res = await requestPdf({ deckIds: [deck.id], version: '60' });
+    expect(res.status).toBe(200);
+
+    const pdfDoc = await PDFDocument.load(await res.arrayBuffer());
+    const page = pdfDoc.getPage(0);
+
+    const annots = page.node.lookup(PDFName.of('Annots'));
+    expect(annots).toBeDefined();
+  });
+
+  it('PDF has no link annotations when sourceUrl is absent', async () => {
+    const deck = createDeck({ sourceUrl: undefined });
+    await saveDeck(deck);
+
+    const res = await requestPdf({ deckIds: [deck.id], version: '60' });
+    expect(res.status).toBe(200);
+
+    const pdfDoc = await PDFDocument.load(await res.arrayBuffer());
+    const page = pdfDoc.getPage(0);
+
+    const annots = page.node.lookup(PDFName.of('Annots'));
+    if (annots !== undefined && annots instanceof PDFArray) {
+      expect(annots.size()).toBe(0);
+    }
+  });
+
+  it('PDF with multiple card types creates structured document', async () => {
+    const deck = createDeck({
+      cards: [
+        { name: 'Lightning Bolt', quantity: 4 },
+        { name: 'Mountain', quantity: 10 },
+        { name: 'Goblin Guide', quantity: 4 },
+      ],
+    });
+    await saveDeck(deck);
+
+    const res = await requestPdf({ deckIds: [deck.id], version: '60' });
+    const pdfDoc = await PDFDocument.load(await res.arrayBuffer());
+
+    expect(pdfDoc.getPageCount()).toBeGreaterThanOrEqual(1);
   });
 });

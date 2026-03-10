@@ -36,10 +36,16 @@ export class JsonStorage implements DeckStorage {
 
     const decks: DeckFile[] = [];
     for (const file of jsonFiles) {
-      const content = await fs.readFile(path.join(this.decksDir, file), 'utf-8');
-      const data = JSON.parse(content);
-      const deck = DeckFileSchema.parse(data);
-      decks.push(deck);
+      const filePath = path.join(this.decksDir, file);
+      try {
+        const content = await fs.readFile(filePath, 'utf-8');
+        const data = JSON.parse(content);
+        const deck = DeckFileSchema.parse(data);
+        decks.push(deck);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'unknown error';
+        console.warn(`Skipping invalid deck file ${filePath}: ${message}`);
+      }
     }
 
     if (!filters) return decks;
