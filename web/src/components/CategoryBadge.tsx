@@ -8,7 +8,7 @@ const CATEGORY_STYLES: Record<string, string> = {
 const DEFAULT_STYLE = 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300';
 
 export function CategoryBadge({ category }: { category?: string }) {
-  if (!category) return null;
+  if (!category) return <span className="text-gray-400 dark:text-gray-600">—</span>;
   const style = CATEGORY_STYLES[category.toLowerCase()] ?? DEFAULT_STYLE;
   return (
     <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${style}`}>
