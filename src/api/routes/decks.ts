@@ -13,6 +13,26 @@ const deckRoutes = new Hono();
 
 function toDeckDetailResponse(deck: DeckFile) {
   const lookup = getCardLookup();
+
+  const enrichedCards = deck.cards.map((card) => {
+    const data = lookup.get(card.name);
+    return {
+      ...card,
+      typeLine: data?.typeLine ?? 'Unknown',
+      manaCost: data?.manaCost ?? '',
+      colorIdentity: data?.colorIdentity ?? [],
+      category: categorizeCard(data?.typeLine ?? ''),
+    };
+  });
+
+  const colorSet = new Set<string>();
+  for (const card of enrichedCards) {
+    for (const color of card.colorIdentity) {
+      colorSet.add(color);
+    }
+  }
+  const colors = WUBRG.filter((c) => colorSet.has(c));
+
   const manaCurve = computeManaCurve(deck.cards, lookup);
   const avgCmc = computeAvgCmc(deck.cards, lookup);
   const reducedManaCurve = deck.reducedCards
@@ -24,10 +44,12 @@ function toDeckDetailResponse(deck: DeckFile) {
 
   return {
     ...deck,
+    cards: enrichedCards,
     manaCurve,
     avgCmc,
     reducedManaCurve,
     reducedAvgCmc,
+    colors,
   };
 }
 
