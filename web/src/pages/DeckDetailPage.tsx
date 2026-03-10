@@ -112,6 +112,60 @@ export function DeckDetailPage() {
     [editEntries],
   );
 
+  const deckStats = useMemo(() => {
+    if (!deck) return null;
+    const cards = showOverlay && hasReduced ? deck.reducedCards! : deck.cards;
+    
+    const creatureCount = cards.reduce((sum, c) => {
+      const card = deck.cards.find(dc => dc.name === c.name);
+      return sum + (card?.category === 'creature-planeswalker' ? c.quantity : 0);
+    }, 0);
+    
+    const spellCount = cards.reduce((sum, c) => {
+      const card = deck.cards.find(dc => dc.name === c.name);
+      return sum + (card?.category === 'instant-sorcery' ? c.quantity : 0);
+    }, 0);
+    
+    const otherCount = cards.reduce((sum, c) => {
+      const card = deck.cards.find(dc => dc.name === c.name);
+      return sum + (card?.category === 'other-permanent' ? c.quantity : 0);
+    }, 0);
+    
+    const landCount = cards.reduce((sum, c) => {
+      const card = deck.cards.find(dc => dc.name === c.name);
+      return sum + (card?.category === 'land' ? c.quantity : 0);
+    }, 0);
+    
+    const total = creatureCount + spellCount + otherCount + landCount;
+    
+    // Color distribution (non-land cards only)
+    const nonLandCards = cards.filter(c => {
+      const card = deck.cards.find(dc => dc.name === c.name);
+      return card?.category !== 'land';
+    });
+    
+    const colorCounts: Record<string, number> = {};
+    nonLandCards.forEach(c => {
+      const card = deck.cards.find(dc => dc.name === c.name);
+      if (card?.colorIdentity) {
+        card.colorIdentity.forEach(color => {
+          colorCounts[color] = (colorCounts[color] || 0) + c.quantity;
+        });
+      }
+    });
+    
+    const nonLandTotal = nonLandCards.reduce((sum, c) => sum + c.quantity, 0);
+    const colorDistribution = Object.entries(colorCounts)
+      .map(([color, count]) => ({
+        color,
+        count,
+        percentage: nonLandTotal > 0 ? (count / nonLandTotal) * 100 : 0,
+      }))
+      .sort((a, b) => b.count - a.count);
+    
+    return { creatureCount, spellCount, otherCount, landCount, total, colorDistribution };
+  }, [deck, showOverlay, hasReduced]);
+
   function startEditing() {
     if (!deck) return;
     const entries: EditEntry[] = [...deck.cards]
@@ -414,9 +468,17 @@ export function DeckDetailPage() {
                                   `${card.quantity}x`
                                 )}
                               </span>
-                              <ScryfallTooltip cardName={card.name}>
-                                <span className="hover:text-indigo-600 dark:hover:text-indigo-400">{card.name}</span>
-                              </ScryfallTooltip>
+                               <ScryfallTooltip cardName={card.name}>
+                                 <a
+                                   href={`https://scryfall.com/search?q=!%22${encodeURIComponent(card.name)}%22`}
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   onClick={(e) => e.stopPropagation()}
+                                   className="hover:text-indigo-600 hover:underline dark:hover:text-indigo-400"
+                                 >
+                                   {card.name}
+                                 </a>
+                               </ScryfallTooltip>
                             </li>
                           );
                         })}
@@ -471,19 +533,74 @@ export function DeckDetailPage() {
           )}
         </div>
 
-        <div className="space-y-6">
-          <div>
-            <div className="mb-2 flex items-baseline justify-between">
-              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Mana Curve</h3>
-              {deck.avgCmc != null && deck.avgCmc > 0 && (
-                <span className="text-sm text-gray-500 dark:text-gray-400">
-                  Avg CMC: {deck.avgCmc.toFixed(1)}
-                </span>
-              )}
-            </div>
-            <ManaCurveChart manaCurve={deck.manaCurve} />
-          </div>
-        </div>
+         <div className="space-y-6">
+           <div>
+             <div className="mb-2 flex items-baseline justify-between">
+               <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Mana Curve</h3>
+               {deck.avgCmc != null && deck.avgCmc > 0 && (
+                 <span className="text-sm text-gray-500 dark:text-gray-400">
+                   Avg CMC: {deck.avgCmc.toFixed(1)}
+                 </span>
+               )}
+             </div>
+             <ManaCurveChart manaCurve={deck.manaCurve} />
+           </div>
+
+           {deckStats && (
+             <div>
+               <h3 className="mb-3 text-sm font-semibold text-gray-700 dark:text-gray-300">Deck Composition</h3>
+               <div className="space-y-2">
+                 {[
+                   { label: 'Creatures', count: deckStats.creatureCount, color: 'bg-green-500' },
+                   { label: 'Spells', count: deckStats.spellCount, color: 'bg-blue-500' },
+                   { label: 'Other Permanents', count: deckStats.otherCount, color: 'bg-amber-500' },
+                   { label: 'Lands', count: deckStats.landCount, color: 'bg-slate-500' },
+                 ].map((stat) => {
+                   const percentage = deckStats.total > 0 ? (stat.count / deckStats.total) * 100 : 0;
+                   return (
+                     <div key={stat.label}>
+                       <div className="mb-1 flex items-center justify-between text-xs">
+                         <span className="text-gray-600 dark:text-gray-400">{stat.label}</span>
+                         <span className="font-mono text-gray-700 dark:text-gray-300">{stat.count}</span>
+                       </div>
+                       <div className="h-1.5 w-full rounded-full bg-gray-200 dark:bg-gray-700">
+                         <div
+                           className={`h-full rounded-full ${stat.color}`}
+                           style={{ width: `${percentage}%` }}
+                         />
+                       </div>
+                     </div>
+                   );
+                 })}
+               </div>
+
+               {deckStats.colorDistribution.length > 0 && (
+                 <div className="mt-4 pt-3 border-t border-gray-200 dark:border-gray-700">
+                   <p className="mb-2 text-xs font-semibold text-gray-600 dark:text-gray-400">Color Distribution</p>
+                   <div className="flex flex-wrap gap-2">
+                     {deckStats.colorDistribution.map((cd) => {
+                       const colorMap: Record<string, string> = {
+                         'W': 'bg-yellow-300',
+                         'U': 'bg-blue-400',
+                         'B': 'bg-gray-800',
+                         'R': 'bg-red-500',
+                         'G': 'bg-green-600',
+                       };
+                       return (
+                         <div key={cd.color} className="flex items-center gap-1">
+                           <div className={`h-3 w-3 rounded-full ${colorMap[cd.color] || 'bg-gray-400'}`} />
+                           <span className="text-xs text-gray-600 dark:text-gray-400">
+                             {cd.percentage.toFixed(0)}%
+                           </span>
+                         </div>
+                       );
+                     })}
+                   </div>
+                 </div>
+               )}
+             </div>
+           )}
+         </div>
       </div>
     </div>
   );
