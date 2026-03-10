@@ -47,6 +47,10 @@ export function DeckListPage() {
   const [pdfSelected, setPdfSelected] = useState<Set<string>>(new Set());
   const [pdfVersion, setPdfVersion] = useState<'40' | '60'>('60');
   const [exporting, setExporting] = useState(false);
+  const [reducingAll, setReducingAll] = useState(false);
+  const [reduceProgress, setReduceProgress] = useState<{ current: number; total: number } | null>(null);
+  const reduceAllCancelled: React.MutableRefObject<boolean> = useRef(false);
+  const [reduceAllError, setReduceAllError] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -154,6 +158,59 @@ export function DeckListPage() {
       });
     } else {
       await doReduce();
+    }
+  }
+
+  async function handleReduceAll() {
+    setReduceAllError(null);
+
+    try {
+      const allDecks = await fetchDecks();
+      const unreducedDecks = allDecks.filter((deck) => !deck.hasReduced);
+
+      setDialog({
+        title: `Reduce ${unreducedDecks.length} unreduced deck${unreducedDecks.length !== 1 ? 's' : ''}?`,
+        message: `Reduce ${unreducedDecks.length} unreduced deck${unreducedDecks.length !== 1 ? 's' : ''}? This may take a moment.`,
+        onConfirm: async () => {
+          setDialog(null);
+          setReducingAll(true);
+          setReduceProgress({ current: 0, total: unreducedDecks.length });
+          reduceAllCancelled.current = false;
+
+          let errors = 0;
+
+          try {
+            for (let i = 0; i < unreducedDecks.length; i += 1) {
+              if (reduceAllCancelled.current) break;
+
+              const deck = unreducedDecks[i];
+
+              try {
+                await reduceDeck(deck.id, false);
+                setDecks((prev) =>
+                  prev.map((item) => (item.id === deck.id ? { ...item, hasReduced: true } : item))
+                );
+              } catch (e) {
+                errors += 1;
+                console.error(`Failed to reduce deck ${deck.id}`, e);
+              } finally {
+                setReduceProgress({ current: i + 1, total: unreducedDecks.length });
+              }
+            }
+          } finally {
+            setReducingAll(false);
+            setReduceProgress(null);
+            reduceAllCancelled.current = false;
+            await load();
+          }
+
+          if (errors > 0) {
+            setReduceAllError(`Reduce All completed with ${errors} error${errors !== 1 ? 's' : ''}. Check the console for details.`);
+          }
+        },
+      });
+    } catch (e) {
+      setReduceAllError(e instanceof Error ? e.message : 'Failed to prepare Reduce All');
     }
   }
 
@@ -322,6 +379,32 @@ export function DeckListPage() {
           Showing {filtered.length} of {decks.length} deck{decks.length !== 1 ? 's' : ''}
         </span>
         <button
+          onClick={handleReduceAll}
+          disabled={reducingAll}
+          className={`rounded border px-3 py-1 text-xs font-medium ${
+            reducingAll
+              ? 'border-amber-300 text-amber-600'
+              : 'border-gray-300 text-gray-600 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-700'
+          } disabled:cursor-not-allowed disabled:opacity-70`}
+        >
+          Reduce All
+        </button>
+        {reducingAll && reduceProgress && (
+          <>
+            <span className="text-sm text-amber-600 dark:text-amber-400">
+              Reducing... {reduceProgress.current}/{reduceProgress.total}
+            </span>
+            <button
+              onClick={() => {
+                reduceAllCancelled.current = true;
+              }}
+              className="rounded border border-gray-300 px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-400 dark:hover:bg-gray-700"
+            >
+              Cancel
+            </button>
+          </>
+        )}
+        <button
           onClick={() => { setPdfMode((p) => !p); if (pdfMode) { setPdfSelected(new Set()); } }}
           className={`ml-auto rounded px-3 py-1 text-xs font-medium ${
             pdfMode
@@ -332,6 +415,10 @@ export function DeckListPage() {
           {pdfMode ? 'Cancel PDF' : 'Select for PDF'}
         </button>
       </div>
+
+      {reduceAllError && (
+        <p className="mb-4 text-sm text-red-600 dark:text-red-400">{reduceAllError}</p>
+      )}
 
       <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
         <table className="w-full text-left text-sm">
