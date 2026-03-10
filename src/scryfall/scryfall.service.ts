@@ -20,6 +20,8 @@ export interface CardData {
 
 export type CardLookup = Map<string, CardData>;
 
+let cachedLookup: CardLookup | null = null;
+
 interface RawCardFace {
   name?: unknown;
   mana_value?: unknown;
@@ -169,4 +171,13 @@ export async function ensureCardLookup(dataDir: string): Promise<CardLookup> {
   await fs.writeFile(cachePath, JSON.stringify([...lookup.entries()]), 'utf-8');
 
   return lookup;
+}
+
+export async function getCardLookup(dataDir = 'data'): Promise<CardLookup> {
+  if (cachedLookup) {
+    return cachedLookup;
+  }
+
+  cachedLookup = await ensureCardLookup(dataDir);
+  return cachedLookup;
 }
