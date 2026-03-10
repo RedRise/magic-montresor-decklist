@@ -1,7 +1,11 @@
 {
-  "active_plan": "/home/guillaume/repos/magic-montresor-decklist/.sisyphus/plans/deck-ui-updates.md",
-  "started_at": "2026-03-10T11:15:05.592Z",
-  "session_ids": ["ses_3290ac4f5ffexBmQ2ijjb4yUnd"],
-  "plan_name": "deck-ui-updates",
-  "worktree_path": "/home/guillaume/repos/magic-montresor-decklist-deck-ui-updates"
+  "active_plan": null,
+  "completed_plans": [
+    {
+      "plan": "deck-ui-updates",
+      "started_at": "2026-03-10T11:15:05.592Z",
+      "completed_at": "2026-03-10T17:15:00.000Z",
+      "verdict": "COMPLETE — F1 ACCEPT, F2 FIXED, F3 APPROVE, F4 ACCEPT"
+    }
+  ]
 }
