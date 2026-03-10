@@ -162,7 +162,7 @@ export function DeckDetailPage() {
         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-gray-600 dark:text-gray-400">
           <span className="capitalize">{deck.format}</span>
           <CategoryBadge category={deck.category} />
-          <ColorPips colors={[]} />
+          <ColorPips colors={deck.colors ?? []} />
           {deck.metaShare != null && (
             <span>Meta: {(deck.metaShare * 100).toFixed(1)}%</span>
           )}

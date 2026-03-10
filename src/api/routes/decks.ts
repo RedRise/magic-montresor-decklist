@@ -4,7 +4,10 @@ import { reduceDeck } from '../../commands/reduce/reduce.service.js';
 import { getCardLookup, getStorage } from '../context.js';
 import { SUPPORTED_FORMATS, type DeckFile } from '../../types/index.js';
 import { computeManaCurve } from '../../utils/mana-curve.js';
+import { categorizeCard } from '../../utils/card-categories.js';
 import { ReducedCardsBodySchema } from '../schemas.js';
+
+const WUBRG = ['W', 'U', 'B', 'R', 'G'];
 
 const deckRoutes = new Hono();
 
@@ -21,7 +24,7 @@ deckRoutes.get('/api/decks', async (c) => {
     category,
     tier: Number.isNaN(tier) ? undefined : (tier as 1 | 2 | 3),
     pedagogical: pedagogicalQuery === 'true' ? true : undefined
-  });
+  }, getCardLookup());
 
   return c.json(decks);
 });
@@ -47,11 +50,45 @@ deckRoutes.get('/api/decks/:id', async (c) => {
   }
 
   const deck = await storage.load(id);
-  const manaCurve = computeManaCurve(deck.cards, getCardLookup());
+  const cardLookup = getCardLookup();
+  const manaCurve = computeManaCurve(deck.cards, cardLookup);
+
+  const enrichedCards = deck.cards.map((card) => {
+    const data = cardLookup.get(card.name);
+    return {
+      ...card,
+      typeLine: data?.typeLine ?? 'Unknown',
+      manaCost: data?.manaCost ?? '',
+      colorIdentity: data?.colorIdentity ?? [],
+      category: categorizeCard(data?.typeLine ?? ''),
+    };
+  });
+
+  let totalCmc = 0;
+  let nonLandCount = 0;
+  for (const card of enrichedCards) {
+    if (card.category !== 'land') {
+      const data = cardLookup.get(card.name);
+      totalCmc += (data?.manaValue ?? 0) * card.quantity;
+      nonLandCount += card.quantity;
+    }
+  }
+  const avgCmc = nonLandCount > 0 ? Math.round((totalCmc / nonLandCount) * 10) / 10 : 0;
+
+  const colorSet = new Set<string>();
+  for (const card of enrichedCards) {
+    for (const color of card.colorIdentity) {
+      colorSet.add(color);
+    }
+  }
+  const colors = WUBRG.filter((c) => colorSet.has(c));
 
   return c.json({
     ...deck,
-    manaCurve
+    cards: enrichedCards,
+    manaCurve,
+    avgCmc,
+    colors,
   });
 });
 

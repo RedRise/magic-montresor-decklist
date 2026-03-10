@@ -1,7 +1,26 @@
 import type { DeckStorage } from '../../storage/storage.interface.js';
 import type { DeckFile } from '../../types/index.js';
+import type { CardLookup } from '../../scryfall/scryfall.service.js';
 import { classifyTier } from '../generate/generate.service.js';
 import { inferColorsFromArchetype } from '../../utils/colors.js';
+
+const WUBRG = ['W', 'U', 'B', 'R', 'G'];
+
+function computeColorsFromCards(deck: DeckFile, cardLookup?: CardLookup): string[] {
+  if (!cardLookup || cardLookup.size === 0) return [];
+
+  const colorSet = new Set<string>();
+  for (const card of deck.cards) {
+    const data = cardLookup.get(card.name);
+    if (data) {
+      for (const color of data.colorIdentity) {
+        colorSet.add(color);
+      }
+    }
+  }
+
+  return WUBRG.filter((c) => colorSet.has(c));
+}
 
 export interface DeckSummary {
   id: string;
@@ -24,7 +43,7 @@ export interface ListFilters {
   pedagogical?: boolean;
 }
 
-export async function listDecks(storage: DeckStorage, filters?: ListFilters): Promise<DeckSummary[]> {
+export async function listDecks(storage: DeckStorage, filters?: ListFilters, cardLookup?: CardLookup): Promise<DeckSummary[]> {
   const decks = await storage.list({
     format: filters?.format,
     category: filters?.category,
@@ -45,7 +64,10 @@ export async function listDecks(storage: DeckStorage, filters?: ListFilters): Pr
       hasReduced,
       pedagogical: deck.pedagogical ?? false,
       metaShare: deck.metaShare,
-      colors: inferColorsFromArchetype(deck.name)
+      colors: (() => {
+        const computed = computeColorsFromCards(deck, cardLookup);
+        return computed.length > 0 ? computed : inferColorsFromArchetype(deck.name);
+      })()
     };
 
     if (deck.teaches) {
