@@ -33,7 +33,7 @@ export function DeckDetailPage() {
   const [editing, setEditing] = useState(false);
   const [editEntries, setEditEntries] = useState<EditEntry[]>([]);
   const [saving, setSaving] = useState(false);
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [reducing, setReducing] = useState(false);
@@ -173,12 +173,12 @@ export function DeckDetailPage() {
       }
     });
     
-    const nonLandTotal = nonLandCards.reduce((sum, c) => sum + c.quantity, 0);
+    const totalColorPips = Object.values(colorCounts).reduce((sum, count) => sum + count, 0);
     const colorDistribution = Object.entries(colorCounts)
       .map(([color, count]) => ({
         color,
         count,
-        percentage: nonLandTotal > 0 ? (count / nonLandTotal) * 100 : 0,
+        percentage: totalColorPips > 0 ? (count / totalColorPips) * 100 : 0,
       }))
       .sort((a, b) => b.count - a.count);
     

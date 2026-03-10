@@ -41,6 +41,7 @@ export function DeckListPage() {
   const [generating, setGenerating] = useState(false);
 
   const [formatFilter, setFormatFilter] = useState('');
+  const [allFormats, setAllFormats] = useState<string[]>([]);
   const [colorFilter, setColorFilter] = useState<Set<string>>(new Set());
 
   const [pdfMode, setPdfMode] = useState(false);
@@ -61,6 +62,9 @@ export function DeckListPage() {
       const filters = formatFilter ? { format: formatFilter } : undefined;
       const data = await fetchDecks(filters);
       setDecks(data);
+      if (!formatFilter) {
+        setAllFormats([...new Set(data.map((d) => d.format))].sort());
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load decks');
     } finally {
@@ -70,10 +74,7 @@ export function DeckListPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const availableFormats = useMemo(() => {
-    const formats = new Set(decks.map((d) => d.format));
-    return [...formats].sort();
-  }, [decks]);
+  const availableFormats = allFormats;
 
   function toggleColor(color: string) {
     setColorFilter((prev) => {
