@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { fetchDecks, deleteDeck, reduceDeck, generateDecks, downloadPdf } from '../api/client';
 import type { DeckSummary } from '../api/types';
 import { CategoryBadge } from '../components/CategoryBadge';
-import { ColorPips } from '../components/ColorPips';
+import { ManaColorPips } from '../components/ManaSymbols';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 
 type SortKey = 'name' | 'format' | 'metaShare';
@@ -40,6 +40,9 @@ export function DeckListPage() {
   const [highlightedIds, setHighlightedIds] = useState<Set<string>>(new Set());
   const [generating, setGenerating] = useState(false);
 
+  const [formatFilter, setFormatFilter] = useState('');
+  const [colorFilter, setColorFilter] = useState<Set<string>>(new Set());
+
   const [pdfMode, setPdfMode] = useState(false);
   const [pdfSelected, setPdfSelected] = useState<Set<string>>(new Set());
   const [pdfVersion, setPdfVersion] = useState<'40' | '60'>('60');
@@ -51,22 +54,42 @@ export function DeckListPage() {
     try {
       setLoading(true);
       setError(null);
-      const data = await fetchDecks();
+      const filters = formatFilter ? { format: formatFilter } : undefined;
+      const data = await fetchDecks(filters);
       setDecks(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load decks');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [formatFilter]);
 
   useEffect(() => { load(); }, [load]);
+
+  const availableFormats = useMemo(() => {
+    const formats = new Set(decks.map((d) => d.format));
+    return [...formats].sort();
+  }, [decks]);
+
+  function toggleColor(color: string) {
+    setColorFilter((prev) => {
+      const next = new Set(prev);
+      if (next.has(color)) next.delete(color);
+      else next.add(color);
+      return next;
+    });
+  }
 
   const filtered = useMemo(() => {
     let list = decks;
     if (debouncedSearch) {
       const q = debouncedSearch.toLowerCase();
       list = list.filter((d) => d.name.toLowerCase().includes(q));
+    }
+    if (colorFilter.size > 0) {
+      list = list.filter((d) =>
+        d.colors.some((c) => colorFilter.has(c))
+      );
     }
     list = [...list].sort((a, b) => {
       let cmp = 0;
@@ -76,7 +99,7 @@ export function DeckListPage() {
       return sortDir === 'asc' ? cmp : -cmp;
     });
     return list;
-  }, [decks, debouncedSearch, sortKey, sortDir]);
+  }, [decks, debouncedSearch, colorFilter, sortKey, sortDir]);
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -261,7 +284,7 @@ export function DeckListPage() {
         )}
       </div>
 
-      <div className="mb-4 flex items-center gap-4">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <input
           type="text"
           placeholder="Search decks..."
@@ -269,8 +292,34 @@ export function DeckListPage() {
           onChange={(e) => setSearch(e.target.value)}
           className="w-64 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
         />
+        <select
+          value={formatFilter}
+          onChange={(e) => setFormatFilter(e.target.value)}
+          className="rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+        >
+          <option value="">All Formats</option>
+          {availableFormats.map((f) => (
+            <option key={f} value={f}>{f.charAt(0).toUpperCase() + f.slice(1)}</option>
+          ))}
+        </select>
+        <div className="flex items-center gap-1">
+          {['W', 'U', 'B', 'R', 'G'].map((color) => (
+            <button
+              key={color}
+              onClick={() => toggleColor(color)}
+              className={`flex h-7 w-7 items-center justify-center rounded-full transition-all ${
+                colorFilter.has(color)
+                  ? 'ring-2 ring-indigo-500 ring-offset-1 dark:ring-offset-gray-900'
+                  : 'opacity-50 hover:opacity-80'
+              }`}
+              title={color}
+            >
+              <i className={`ms ms-${color.toLowerCase()} ms-cost`} />
+            </button>
+          ))}
+        </div>
         <span className="text-sm text-gray-500 dark:text-gray-400">
-          {filtered.length} deck{filtered.length !== 1 ? 's' : ''}
+          Showing {filtered.length} of {decks.length} deck{decks.length !== 1 ? 's' : ''}
         </span>
         <button
           onClick={() => { setPdfMode((p) => !p); if (pdfMode) { setPdfSelected(new Set()); } }}
@@ -328,7 +377,7 @@ export function DeckListPage() {
                     {deck.metaShare != null ? `${(deck.metaShare * 100).toFixed(1)}%` : '\u2014'}
                   </td>
                   <td className="px-4 py-2"><CategoryBadge category={deck.category} /></td>
-                  <td className="px-4 py-2"><ColorPips colors={deck.colors} /></td>
+                  <td className="px-4 py-2"><ManaColorPips colors={deck.colors} /></td>
                   <td className="px-4 py-2 text-center">{deck.hasReduced ? '\u2713' : '\u2014'}</td>
                   <td className="px-4 py-2 text-center">{deck.pedagogical ? '\uD83D\uDCDA' : ''}</td>
                   <td className="px-4 py-2">

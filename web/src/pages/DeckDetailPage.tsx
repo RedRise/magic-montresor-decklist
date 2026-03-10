@@ -1,11 +1,19 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { fetchDeck, saveReducedCards, reduceDeck } from '../api/client';
-import type { DeckDetail, CardEntry } from '../api/types';
+import type { DeckDetail, CardEntry, CardCategory } from '../api/types';
 import { CategoryBadge } from '../components/CategoryBadge';
-import { ColorPips } from '../components/ColorPips';
+import { ManaColorPips } from '../components/ManaSymbols';
 import { ManaCurveChart } from '../components/ManaCurveChart';
 import { ScryfallTooltip } from '../components/ScryfallTooltip';
+
+const SECTION_ORDER: CardCategory[] = ['land', 'creature-planeswalker', 'other-permanent', 'instant-sorcery'];
+const SECTION_LABELS: Record<CardCategory, string> = {
+  'land': 'Lands',
+  'creature-planeswalker': 'Creatures & Planeswalkers',
+  'other-permanent': 'Other Permanents',
+  'instant-sorcery': 'Instants & Sorceries',
+};
 
 interface EditEntry {
   name: string;
@@ -24,6 +32,13 @@ export function DeckDetailPage() {
   const [editing, setEditing] = useState(false);
   const [editEntries, setEditEntries] = useState<EditEntry[]>([]);
   const [saving, setSaving] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   useEffect(() => {
     if (!id) return;
@@ -41,10 +56,21 @@ export function DeckDetailPage() {
     return new Map(deck.reducedCards.map((c) => [c.name, c.quantity]));
   }, [deck?.reducedCards]);
 
-  const sortedCards = useMemo(() => {
+  const sectionedCards = useMemo(() => {
     if (!deck) return [];
-    return [...deck.cards].sort((a, b) => a.name.localeCompare(b.name));
-  }, [deck]);
+
+    const filtered = debouncedSearch
+      ? deck.cards.filter((c) => c.name.toLowerCase().includes(debouncedSearch.toLowerCase()))
+      : deck.cards;
+
+    return SECTION_ORDER.map((cat) => {
+      const cards = filtered
+        .filter((c) => (c.category ?? 'instant-sorcery') === cat)
+        .sort((a, b) => a.name.localeCompare(b.name));
+      const totalQty = cards.reduce((sum, c) => sum + c.quantity, 0);
+      return { category: cat, label: SECTION_LABELS[cat], cards, totalQty };
+    }).filter((s) => s.cards.length > 0);
+  }, [deck, debouncedSearch]);
 
   function getCardStatus(card: CardEntry): 'excluded' | 'reduced' | 'included' | 'none' {
     if (!showOverlay || !hasReduced) return 'none';
@@ -57,8 +83,25 @@ export function DeckDetailPage() {
   async function handleCopy() {
     if (!deck) return;
     const cards = showOverlay && hasReduced ? deck.reducedCards! : deck.cards;
-    const text = cards.map((c) => `${c.quantity} ${c.name}`).join('\n');
-    await navigator.clipboard.writeText(text);
+
+    // Build category map from enriched deck.cards
+    const categoryMap = new Map<string, CardCategory>();
+    for (const c of deck.cards) {
+      if (c.category) categoryMap.set(c.name, c.category);
+    }
+
+    const sections = SECTION_ORDER.map((cat) => {
+      const sectionCards = cards
+        .filter((c) => (categoryMap.get(c.name) ?? 'instant-sorcery') === cat)
+        .sort((a, b) => a.name.localeCompare(b.name));
+      if (sectionCards.length === 0) return null;
+      const totalQty = sectionCards.reduce((sum, c) => sum + c.quantity, 0);
+      const header = `// ${SECTION_LABELS[cat]} (${totalQty})`;
+      const lines = sectionCards.map((c) => `${c.quantity} ${c.name}`);
+      return [header, ...lines].join('\n');
+    }).filter(Boolean);
+
+    await navigator.clipboard.writeText(sections.join('\n\n'));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
@@ -162,7 +205,7 @@ export function DeckDetailPage() {
         <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-gray-600 dark:text-gray-400">
           <span className="capitalize">{deck.format}</span>
           <CategoryBadge category={deck.category} />
-          <ColorPips colors={deck.colors ?? []} />
+          <ManaColorPips colors={deck.colors ?? []} />
           {deck.metaShare != null && (
             <span>Meta: {(deck.metaShare * 100).toFixed(1)}%</span>
           )}
@@ -294,43 +337,79 @@ export function DeckDetailPage() {
               ))}
             </ul>
           ) : (
-            <ul className="space-y-0.5">
-              {sortedCards.map((card) => {
-                const status = getCardStatus(card);
-                const rQty = reducedMap.get(card.name);
-                return (
-                  <li
-                    key={card.name}
-                    className={`flex items-center gap-2 rounded px-2 py-1 text-sm ${
-                      status === 'excluded'
-                        ? 'text-gray-400 line-through opacity-40 dark:text-gray-600'
-                        : status === 'included'
-                          ? 'border-l-2 border-green-500 text-gray-900 dark:text-gray-100'
-                          : status === 'reduced'
-                            ? 'border-l-2 border-amber-500 text-gray-900 dark:text-gray-100'
-                            : 'text-gray-900 dark:text-gray-100'
-                    }`}
+            <div>
+              <div className="relative mb-3">
+                <input
+                  type="text"
+                  placeholder="Search cards..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 pr-8 text-sm focus:border-indigo-500 focus:outline-none dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                   >
-                    <span className="w-10 text-right font-mono text-xs text-gray-500 dark:text-gray-400">
-                      {status === 'reduced' ? (
-                        <><span className="text-amber-600 dark:text-amber-400">{rQty}</span>/{card.quantity}</>
-                      ) : (
-                        `${card.quantity}x`
-                      )}
-                    </span>
-                    <ScryfallTooltip cardName={card.name}>
-                      <span className="hover:text-indigo-600 dark:hover:text-indigo-400">{card.name}</span>
-                    </ScryfallTooltip>
-                  </li>
-                );
-              })}
-            </ul>
+                    ✕
+                  </button>
+                )}
+              </div>
+              {sectionedCards.length === 0 && debouncedSearch && (
+                <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">No matching cards</p>
+              )}
+              {sectionedCards.map((section) => (
+                <div key={section.category} className="mb-4">
+                  <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                    {section.label} ({section.totalQty})
+                  </h3>
+                  <ul className="space-y-0.5">
+                    {section.cards.map((card) => {
+                      const status = getCardStatus(card);
+                      const rQty = reducedMap.get(card.name);
+                      return (
+                        <li
+                          key={card.name}
+                          className={`flex items-center gap-2 rounded px-2 py-1 text-sm ${
+                            status === 'excluded'
+                              ? 'text-gray-400 line-through opacity-40 dark:text-gray-600'
+                              : status === 'included'
+                                ? 'border-l-2 border-green-500 text-gray-900 dark:text-gray-100'
+                                : status === 'reduced'
+                                  ? 'border-l-2 border-amber-500 text-gray-900 dark:text-gray-100'
+                                  : 'text-gray-900 dark:text-gray-100'
+                          }`}
+                        >
+                          <span className="w-10 text-right font-mono text-xs text-gray-500 dark:text-gray-400">
+                            {status === 'reduced' ? (
+                              <><span className="text-amber-600 dark:text-amber-400">{rQty}</span>/{card.quantity}</>
+                            ) : (
+                              `${card.quantity}x`
+                            )}
+                          </span>
+                          <ScryfallTooltip cardName={card.name}>
+                            <span className="hover:text-indigo-600 dark:hover:text-indigo-400">{card.name}</span>
+                          </ScryfallTooltip>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 
         <div className="space-y-6">
           <div>
-            <h3 className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">Mana Curve</h3>
+            <div className="mb-2 flex items-baseline justify-between">
+              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Mana Curve</h3>
+              {deck.avgCmc != null && deck.avgCmc > 0 && (
+                <span className="text-sm text-gray-500 dark:text-gray-400">
+                  Avg CMC: {deck.avgCmc.toFixed(1)}
+                </span>
+              )}
+            </div>
             <ManaCurveChart manaCurve={deck.manaCurve} />
           </div>
         </div>
