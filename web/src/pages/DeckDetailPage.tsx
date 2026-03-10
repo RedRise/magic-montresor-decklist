@@ -32,6 +32,7 @@ export function DeckDetailPage() {
   const [editing, setEditing] = useState(false);
   const [editEntries, setEditEntries] = useState<EditEntry[]>([]);
   const [saving, setSaving] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
@@ -223,6 +224,30 @@ export function DeckDetailPage() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Cards</h2>
+              {!editing && (
+                <div className="flex rounded-md border border-gray-300 dark:border-gray-600">
+                  <button
+                    onClick={() => setViewMode('list')}
+                    className={`px-2 py-0.5 text-xs font-medium ${
+                      viewMode === 'list'
+                        ? 'bg-indigo-600 text-white'
+                        : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700'
+                    } rounded-l-md`}
+                  >
+                    List
+                  </button>
+                  <button
+                    onClick={() => setViewMode('grid')}
+                    className={`px-2 py-0.5 text-xs font-medium ${
+                      viewMode === 'grid'
+                        ? 'bg-indigo-600 text-white'
+                        : 'text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700'
+                    } rounded-r-md`}
+                  >
+                    Grid
+                  </button>
+                </div>
+              )}
               {!editing && hasReduced && (
                 <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                   <input
@@ -358,44 +383,90 @@ export function DeckDetailPage() {
               {sectionedCards.length === 0 && debouncedSearch && (
                 <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">No matching cards</p>
               )}
-              {sectionedCards.map((section) => (
-                <div key={section.category} className="mb-4">
-                  <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                    {section.label} ({section.totalQty})
-                  </h3>
-                  <ul className="space-y-0.5">
-                    {section.cards.map((card) => {
-                      const status = getCardStatus(card);
-                      const rQty = reducedMap.get(card.name);
-                      return (
-                        <li
-                          key={card.name}
-                          className={`flex items-center gap-2 rounded px-2 py-1 text-sm ${
-                            status === 'excluded'
-                              ? 'text-gray-400 line-through opacity-40 dark:text-gray-600'
-                              : status === 'included'
-                                ? 'border-l-2 border-green-500 text-gray-900 dark:text-gray-100'
-                                : status === 'reduced'
-                                  ? 'border-l-2 border-amber-500 text-gray-900 dark:text-gray-100'
-                                  : 'text-gray-900 dark:text-gray-100'
-                          }`}
-                        >
-                          <span className="w-10 text-right font-mono text-xs text-gray-500 dark:text-gray-400">
-                            {status === 'reduced' ? (
-                              <><span className="text-amber-600 dark:text-amber-400">{rQty}</span>/{card.quantity}</>
-                            ) : (
-                              `${card.quantity}x`
-                            )}
-                          </span>
-                          <ScryfallTooltip cardName={card.name}>
-                            <span className="hover:text-indigo-600 dark:hover:text-indigo-400">{card.name}</span>
-                          </ScryfallTooltip>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
+              {viewMode === 'list' ? (
+                <>
+                  {sectionedCards.map((section) => (
+                    <div key={section.category} className="mb-4">
+                      <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        {section.label} ({section.totalQty})
+                      </h3>
+                      <ul className="space-y-0.5">
+                        {section.cards.map((card) => {
+                          const status = getCardStatus(card);
+                          const rQty = reducedMap.get(card.name);
+                          return (
+                            <li
+                              key={card.name}
+                              className={`flex items-center gap-2 rounded px-2 py-1 text-sm ${
+                                status === 'excluded'
+                                  ? 'text-gray-400 line-through opacity-40 dark:text-gray-600'
+                                  : status === 'included'
+                                    ? 'border-l-2 border-green-500 text-gray-900 dark:text-gray-100'
+                                    : status === 'reduced'
+                                      ? 'border-l-2 border-amber-500 text-gray-900 dark:text-gray-100'
+                                      : 'text-gray-900 dark:text-gray-100'
+                              }`}
+                            >
+                              <span className="w-10 text-right font-mono text-xs text-gray-500 dark:text-gray-400">
+                                {status === 'reduced' ? (
+                                  <><span className="text-amber-600 dark:text-amber-400">{rQty}</span>/{card.quantity}</>
+                                ) : (
+                                  `${card.quantity}x`
+                                )}
+                              </span>
+                              <ScryfallTooltip cardName={card.name}>
+                                <span className="hover:text-indigo-600 dark:hover:text-indigo-400">{card.name}</span>
+                              </ScryfallTooltip>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <>
+                  {sectionedCards.map((section) => (
+                    <div key={section.category} className="mb-6">
+                      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                        {section.label} ({section.totalQty})
+                      </h3>
+                      <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>
+                        {section.cards.map((card) => {
+                          const status = getCardStatus(card);
+                          const imageUrl = `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(card.name)}&format=image&version=normal`;
+                          return (
+                            <div
+                              key={card.name}
+                              className={`relative rounded-lg overflow-hidden ${
+                                status === 'excluded'
+                                  ? 'opacity-30 grayscale'
+                                  : status === 'included'
+                                    ? 'ring-2 ring-green-500'
+                                    : status === 'reduced'
+                                      ? 'ring-2 ring-amber-500'
+                                      : ''
+                              }`}
+                            >
+                              <img
+                                src={imageUrl}
+                                alt={card.name}
+                                loading="lazy"
+                                className="w-full rounded-lg"
+                              />
+                              {card.quantity > 1 && (
+                                <span className="absolute right-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-xs font-bold text-white">
+                                  ×{card.quantity}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
             </div>
           )}
         </div>
