@@ -5,6 +5,7 @@ import logo from './assets/mm_logo.svg';
 import { DeckListPage } from './pages/DeckListPage';
 import { DeckDetailPage } from './pages/DeckDetailPage';
 import { ScrapePage } from './pages/ScrapePage';
+import { DocsPage } from './pages/DocsPage';
 
 const DARK_MODE_KEY = 'montresor-dark-mode';
 
@@ -63,6 +64,18 @@ export function App() {
               >
                 Scrape
               </NavLink>
+              <NavLink
+                to="/docs"
+                className={({ isActive }) =>
+                  `text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'text-indigo-600 dark:text-indigo-400'
+                      : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
+                  }`
+                }
+              >
+                Docs
+              </NavLink>
             </nav>
           </div>
           <button
@@ -80,6 +93,7 @@ export function App() {
           <Route path="/" element={<DeckListPage />} />
           <Route path="/deck/:id" element={<DeckDetailPage />} />
           <Route path="/scrape" element={<ScrapePage />} />
+          <Route path="/docs" element={<DocsPage />} />
         </Routes>
       </main>
     </div>
