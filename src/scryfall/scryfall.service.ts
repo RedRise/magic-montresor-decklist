@@ -13,6 +13,7 @@ const SCRYFALL_BULK_DATA_URL = 'https://api.scryfall.com/bulk-data';
 export interface CardData {
   name: string;
   manaValue: number;
+  manaCost: string;
   typeLine: string;
   colorIdentity: string[];
   oracleText: string;
@@ -23,11 +24,14 @@ export type CardLookup = Map<string, CardData>;
 interface RawCardFace {
   name?: unknown;
   mana_value?: unknown;
+  mana_cost?: unknown;
   oracle_text?: unknown;
 }
 
 interface RawCard {
   name?: unknown;
+  cmc?: unknown;
+  mana_cost?: unknown;
   mana_value?: unknown;
   type_line?: unknown;
   color_identity?: unknown;
@@ -76,7 +80,10 @@ function addCardToLookup(lookup: CardLookup, rawCard: unknown): void {
 
   const cardData: CardData = {
     name: card.name,
-    manaValue: hasFaces ? toNumber(firstFace?.mana_value) : toNumber(card.mana_value),
+    manaValue: toNumber(card.cmc),
+    manaCost: hasFaces && isString(firstFace?.mana_cost)
+      ? firstFace.mana_cost
+      : (isString(card.mana_cost) ? card.mana_cost : ''),
     typeLine: card.type_line,
     colorIdentity: toColorIdentity(card.color_identity),
     oracleText: hasFaces && isString(firstFace?.oracle_text)

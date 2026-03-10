@@ -28,6 +28,7 @@ describe('buildCardLookup', () => {
     expect(lookup.get('Lightning Bolt')).toEqual({
       name: 'Lightning Bolt',
       manaValue: 1,
+      manaCost: '{R}',
       typeLine: 'Instant',
       colorIdentity: ['R'],
       oracleText: '{R}\nDeal 3 damage to any target.',
@@ -36,7 +37,8 @@ describe('buildCardLookup', () => {
     const splitCard = lookup.get('Fire // Ice');
     expect(splitCard).toEqual({
       name: 'Fire // Ice',
-      manaValue: 2,
+      manaValue: 4,
+      manaCost: '{1}{R}',
       typeLine: 'Instant // Instant',
       colorIdentity: ['U', 'R'],
       oracleText: 'Fire deals 2 damage divided as you choose among one or two targets.',
@@ -65,7 +67,7 @@ describe('ensureCardLookup', () => {
   it('uses cached lookup when cache file is recent', async () => {
     const cachePath = path.join(dataDir, 'card-lookup.json');
     const entries = [
-      ['Lightning Bolt', { name: 'Lightning Bolt', manaValue: 1, typeLine: 'Instant', colorIdentity: ['R'], oracleText: 'Deal 3 damage.' }],
+      ['Lightning Bolt', { name: 'Lightning Bolt', manaValue: 1, manaCost: '{R}', typeLine: 'Instant', colorIdentity: ['R'], oracleText: 'Deal 3 damage.' }],
     ];
 
     await fs.writeFile(cachePath, JSON.stringify(entries), 'utf-8');
@@ -99,14 +101,16 @@ describe('ensureCardLookup', () => {
           JSON.stringify([
             {
               name: 'Lightning Bolt',
-              mana_value: 1,
+              cmc: 1,
+              mana_cost: '{R}',
               type_line: 'Instant',
               color_identity: ['R'],
               oracle_text: 'Lightning Bolt deals 3 damage to any target.',
             },
             {
               name: 'Fire // Ice',
-              mana_value: 4,
+              cmc: 4,
+              mana_cost: '{1}{R} // {1}{U}',
               type_line: 'Instant // Instant',
               color_identity: ['U', 'R'],
               oracle_text: '',
@@ -114,11 +118,13 @@ describe('ensureCardLookup', () => {
                 {
                   name: 'Fire',
                   mana_value: 2,
+                  mana_cost: '{1}{R}',
                   oracle_text: 'Fire text',
                 },
                 {
                   name: 'Ice',
                   mana_value: 2,
+                  mana_cost: '{1}{U}',
                   oracle_text: 'Ice text',
                 },
               ],
@@ -135,7 +141,7 @@ describe('ensureCardLookup', () => {
       responseType: 'stream',
     });
     expect(lookup.get('Lightning Bolt')?.manaValue).toBe(1);
-    expect(lookup.get('Fire // Ice')?.manaValue).toBe(2);
+    expect(lookup.get('Fire // Ice')?.manaValue).toBe(4);
     expect(lookup.get('Fire')).toEqual(lookup.get('Fire // Ice'));
     expect(lookup.get('Ice')).toEqual(lookup.get('Fire // Ice'));
 

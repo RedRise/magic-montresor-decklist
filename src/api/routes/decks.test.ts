@@ -77,6 +77,7 @@ describe('deckRoutes', () => {
     cardLookup.set('Mountain', {
       name: 'Mountain',
       manaValue: 0,
+      manaCost: '',
       typeLine: 'Basic Land - Mountain',
       colorIdentity: ['R'],
       oracleText: ''
@@ -84,6 +85,7 @@ describe('deckRoutes', () => {
     cardLookup.set('Lightning Bolt', {
       name: 'Lightning Bolt',
       manaValue: 1,
+      manaCost: '{R}',
       typeLine: 'Instant',
       colorIdentity: ['R'],
       oracleText: ''
