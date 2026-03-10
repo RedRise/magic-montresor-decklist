@@ -6,6 +6,7 @@ import { CategoryBadge } from '../components/CategoryBadge';
 import { ManaColorPips } from '../components/ManaSymbols';
 import { ManaCurveChart } from '../components/ManaCurveChart';
 import { ScryfallTooltip } from '../components/ScryfallTooltip';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 
 const SECTION_ORDER: CardCategory[] = ['land', 'creature-planeswalker', 'other-permanent', 'instant-sorcery'];
 const SECTION_LABELS: Record<CardCategory, string> = {
@@ -35,6 +36,12 @@ export function DeckDetailPage() {
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [reducing, setReducing] = useState(false);
+  const [reduceDialog, setReduceDialog] = useState<{
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  } | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchQuery), 300);
@@ -237,6 +244,32 @@ export function DeckDetailPage() {
     }
   }
 
+  async function handleReduceDeck() {
+    if (!id || !deck) return;
+    const doReduce = async (overwrite: boolean) => {
+      setReduceDialog(null);
+      setReducing(true);
+      try {
+        const updated = await reduceDeck(id, overwrite);
+        setDeck(updated);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Reduce failed');
+      } finally {
+        setReducing(false);
+      }
+    };
+
+    if (hasReduced) {
+      setReduceDialog({
+        title: `Re-reduce ${deck.name}?`,
+        message: 'This will overwrite the existing 40-card version.',
+        onConfirm: () => doReduce(true),
+      });
+    } else {
+      await doReduce(false);
+    }
+  }
+
   if (loading) return <p className="py-12 text-center text-gray-500 dark:text-gray-400">Loading deck...</p>;
   if (error || !deck) {
     return (
@@ -361,6 +394,13 @@ export function DeckDetailPage() {
                     className="rounded-md border border-gray-300 px-3 py-1 text-sm text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
                   >
                     {copied ? 'Copied!' : 'Copy decklist'}
+                  </button>
+                  <button
+                    onClick={handleReduceDeck}
+                    disabled={reducing}
+                    className="rounded-md border border-gray-300 px-3 py-1 text-sm text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700 disabled:opacity-50"
+                  >
+                    {reducing ? 'Reducing...' : hasReduced ? 'Re-reduce' : 'Reduce'}
                   </button>
                 </>
               )}
@@ -498,30 +538,31 @@ export function DeckDetailPage() {
                           const status = getCardStatus(card);
                           const imageUrl = `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(card.name)}&format=image&version=normal`;
                           return (
-                            <div
-                              key={card.name}
-                              className={`relative rounded-lg overflow-hidden ${
-                                status === 'excluded'
-                                  ? 'opacity-30 grayscale'
-                                  : status === 'included'
-                                    ? 'ring-2 ring-green-500'
-                                    : status === 'reduced'
-                                      ? 'ring-2 ring-amber-500'
-                                      : ''
-                              }`}
-                            >
-                              <img
-                                src={imageUrl}
-                                alt={card.name}
-                                loading="lazy"
-                                className="w-full rounded-lg"
-                              />
-                              {card.quantity > 1 && (
-                                <span className="absolute right-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-xs font-bold text-white">
-                                  ×{card.quantity}
-                                </span>
-                              )}
-                            </div>
+                            <ScryfallTooltip key={card.name} cardName={card.name}>
+                              <div
+                                className={`relative rounded-lg overflow-hidden ${
+                                  status === 'excluded'
+                                    ? 'opacity-30 grayscale'
+                                    : status === 'included'
+                                      ? 'ring-2 ring-green-500'
+                                      : status === 'reduced'
+                                        ? 'ring-2 ring-amber-500'
+                                        : ''
+                                }`}
+                              >
+                                <img
+                                  src={imageUrl}
+                                  alt={card.name}
+                                  loading="lazy"
+                                  className="w-full rounded-lg"
+                                />
+                                {card.quantity > 1 && (
+                                  <span className="absolute right-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-xs font-bold text-white">
+                                    ×{card.quantity}
+                                  </span>
+                                )}
+                              </div>
+                            </ScryfallTooltip>
                           );
                         })}
                       </div>
@@ -602,6 +643,14 @@ export function DeckDetailPage() {
            )}
          </div>
       </div>
+
+      <ConfirmDialog
+        open={reduceDialog !== null}
+        title={reduceDialog?.title ?? ''}
+        message={reduceDialog?.message ?? ''}
+        onConfirm={() => reduceDialog?.onConfirm()}
+        onCancel={() => setReduceDialog(null)}
+      />
     </div>
   );
 }
