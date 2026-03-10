@@ -36,6 +36,18 @@ export function DeckDetailPage() {
 
   const hasReduced = deck?.reducedCards && deck.reducedCards.length > 0;
 
+  const displayedManaCurve = useMemo(() => {
+    if (!deck) return {};
+    if (showOverlay && hasReduced && deck.reducedManaCurve) return deck.reducedManaCurve;
+    return deck.manaCurve;
+  }, [deck, showOverlay, hasReduced]);
+
+  const displayedAvgCmc = useMemo(() => {
+    if (!deck) return 0;
+    if (showOverlay && hasReduced && deck.reducedAvgCmc != null) return deck.reducedAvgCmc;
+    return deck.avgCmc;
+  }, [deck, showOverlay, hasReduced]);
+
   const reducedMap = useMemo(() => {
     if (!deck?.reducedCards) return new Map<string, number>();
     return new Map(deck.reducedCards.map((c) => [c.name, c.quantity]));
@@ -330,8 +342,13 @@ export function DeckDetailPage() {
 
         <div className="space-y-6">
           <div>
-            <h3 className="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">Mana Curve</h3>
-            <ManaCurveChart manaCurve={deck.manaCurve} />
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Mana Curve</h3>
+              <span className="text-xs text-gray-500 dark:text-gray-400">
+                Avg CMC: <span className="font-semibold text-gray-700 dark:text-gray-300">{displayedAvgCmc.toFixed(2)}</span>
+              </span>
+            </div>
+            <ManaCurveChart manaCurve={displayedManaCurve} />
           </div>
         </div>
       </div>
