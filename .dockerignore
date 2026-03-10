@@ -1,0 +1,17 @@
+node_modules/
+web/node_modules/
+.git/
+dist/
+web/dist/
+data/
+decks/
+.sisyphus/
+*.log
+.env
+.env.local
+.DS_Store
+
+# Root-level screenshots
+dark-mode-verification.png
+deck-detail-current.png
+deck-list-current.png
