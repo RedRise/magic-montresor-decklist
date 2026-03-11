@@ -117,6 +117,15 @@ export function DeckListPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  // Populate format dropdown on remount with active filter (load() skips allFormats when filtered)
+  useEffect(() => {
+    if (formatFilter) {
+      fetchDecks().then(data => {
+        setAllFormats([...new Set(data.map(d => d.format))].sort());
+      }).catch(() => {});
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const availableFormats = allFormats;
 
   function toggleColor(color: string) {
