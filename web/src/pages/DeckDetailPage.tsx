@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { fetchDeck, saveReducedCards, reduceDeck } from '../api/client';
 import type { DeckDetail, CardEntry, CardCategory } from '../api/types';
 import { CategoryBadge } from '../components/CategoryBadge';
@@ -25,6 +25,9 @@ interface EditEntry {
 
 export function DeckDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const backTo = (location.state as { from?: string } | null)?.from ?? '/';
   const [deck, setDeck] = useState<DeckDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -287,18 +290,18 @@ export function DeckDetailPage() {
     return (
       <div className="py-12 text-center">
         <p className="text-red-600 dark:text-red-400">{error ?? 'Deck not found'}</p>
-        <Link to="/" className="mt-2 inline-block text-sm text-indigo-600 hover:underline dark:text-indigo-400">
+        <button type="button" onClick={() => navigate(backTo)} className="mt-2 inline-block text-sm text-indigo-600 hover:underline dark:text-indigo-400">
           Back to decks
-        </Link>
+        </button>
       </div>
     );
   }
 
   return (
     <div>
-      <Link to="/" className="mb-4 inline-block text-sm text-indigo-600 hover:underline dark:text-indigo-400">
+      <button type="button" onClick={() => navigate(backTo)} className="mb-4 inline-block text-sm text-indigo-600 hover:underline dark:text-indigo-400">
         &larr; Back to decks
-      </Link>
+      </button>
 
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{deck.name}</h1>

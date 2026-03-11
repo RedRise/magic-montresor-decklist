@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { fetchDecks, deleteDeck, reduceDeck, generateDecks, downloadPdf } from '../api/client';
 import type { DeckSummary } from '../api/types';
 import { CategoryBadge } from '../components/CategoryBadge';
@@ -24,9 +24,14 @@ export function DeckListPage() {
   const [decks, setDecks] = useState<DeckSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [sortKey, setSortKey] = useState<SortKey>('name');
-  const [sortDir, setSortDir] = useState<SortDir>('asc');
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [search, setSearch] = useState(searchParams.get('q') ?? '');
+
+  const rawSort = searchParams.get('sort');
+  const sortKey: SortKey = rawSort === 'format' || rawSort === 'metaShare' ? rawSort : 'name';
+  const rawDir = searchParams.get('dir');
+  const sortDir: SortDir = rawDir === 'desc' ? 'desc' : 'asc';
   const [dialog, setDialog] = useState<{
     title: string;
     message: string;
@@ -40,9 +45,32 @@ export function DeckListPage() {
   const [highlightedIds, setHighlightedIds] = useState<Set<string>>(new Set());
   const [generating, setGenerating] = useState(false);
 
-  const [formatFilter, setFormatFilter] = useState('');
+  const formatFilter = searchParams.get('format') ?? '';
+  const setFormatFilter = useCallback((v: string) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (v) next.set('format', v); else next.delete('format');
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
   const [allFormats, setAllFormats] = useState<string[]>([]);
-  const [colorFilter, setColorFilter] = useState<Set<string>>(new Set());
+
+  const colorFilter = useMemo(() => {
+    const raw = searchParams.get('colors');
+    return raw ? new Set(raw.split(',')) : new Set<string>();
+  }, [searchParams]);
+  const setColorFilter = useCallback((v: Set<string> | ((prev: Set<string>) => Set<string>)) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      const resolved = typeof v === 'function'
+        ? v(prev.get('colors') ? new Set(prev.get('colors')!.split(',')) : new Set<string>())
+        : v;
+      if (resolved.size > 0) next.set('colors', [...resolved].join(','));
+      else next.delete('colors');
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
 
   const [pdfMode, setPdfMode] = useState(false);
   const [pdfSelected, setPdfSelected] = useState<Set<string>>(new Set());
@@ -54,6 +82,21 @@ export function DeckListPage() {
   const [reduceAllError, setReduceAllError] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(search, 300);
+
+  useEffect(() => {
+    const current = searchParams.get('q') ?? '';
+    if (current === debouncedSearch) return;
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (debouncedSearch) next.set('q', debouncedSearch); else next.delete('q');
+      return next;
+    }, { replace: true });
+  }, [debouncedSearch, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    const urlQ = searchParams.get('q') ?? '';
+    if (urlQ !== search) setSearch(urlQ);
+  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = useCallback(async () => {
     try {
@@ -107,8 +150,17 @@ export function DeckListPage() {
   }, [decks, debouncedSearch, colorFilter, sortKey, sortDir]);
 
   function toggleSort(key: SortKey) {
-    if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    else { setSortKey(key); setSortDir('asc'); }
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      if (sortKey === key) {
+        const newDir = sortDir === 'asc' ? 'desc' : 'asc';
+        if (newDir !== 'asc') next.set('dir', newDir); else next.delete('dir');
+      } else {
+        if (key !== 'name') next.set('sort', key); else next.delete('sort');
+        next.delete('dir');
+      }
+      return next;
+    }, { replace: true });
   }
 
   function sortArrow(key: SortKey) {
@@ -442,7 +494,7 @@ export function DeckListPage() {
               return (
                 <tr
                   key={deck.id}
-                  onClick={() => navigate(`/deck/${deck.id}`)}
+                  onClick={() => navigate(`/deck/${deck.id}`, { state: { from: `/${window.location.search}` } })}
                   className={`cursor-pointer ${
                     isHighlighted
                       ? 'border-l-4 border-blue-500 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 dark:hover:bg-blue-900/30'
