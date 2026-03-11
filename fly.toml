@@ -12,7 +12,7 @@ auto_start_machines = true
 min_machines_running = 1
 
 [[http_service.checks]]
-grace_period = "30s"
+grace_period = "10m"
 interval = "30s"
 method = "GET"
 path = "/api/health"
